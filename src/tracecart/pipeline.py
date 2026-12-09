@@ -118,8 +118,13 @@ def load_visuals_from_cache(
     cfg: Config,
     clip_start_epoch: float = 0.0,
     session_id: Optional[str] = None,
+    video_path: Optional[str | Path] = None,
 ) -> List[VisualTransferEvent]:
     """Convert a detector cache into typed VisualTransferEvents.
+
+    If video_path is given, light and sharpness are measured on each
+    detection's own pixels; otherwise they stay unmeasured and the evidence
+    gate abstains.
 
     The cache stores raw per-frame detections (ARCHITECTURE §5 step 3). The
     V3 transfer-event extraction (§5 step 4) is applied here to produce the
@@ -151,6 +156,7 @@ def load_visuals_from_cache(
         clip_start_epoch=clip_start_epoch,
         session_id=session_id,
         clip_name=Path(cache_file).stem.replace("obs_", ""),
+        det_quality=measure_detection_quality(video_path, detections) if video_path else None,
     )
 
     visuals: List[VisualTransferEvent] = []
@@ -161,6 +167,33 @@ def load_visuals_from_cache(
             # A malformed transfer event is skipped, not fatal.
             continue
     return visuals
+
+
+def measure_detection_quality(video_path: str | Path, detections) -> Dict:
+    """Measure (luma, blur) inside every detection box, reading the clip once."""
+    import cv2
+
+    from .vision.quality import compute_frame_quality
+
+    by_frame: Dict[int, list] = {}
+    for d in detections:
+        by_frame.setdefault(d.frame, []).append(d)
+    out: Dict = {}
+    cap = cv2.VideoCapture(str(video_path))
+    idx = 0
+    try:
+        while by_frame and idx <= max(by_frame):
+            ok, frame = cap.read()
+            if not ok:
+                break
+            if idx in by_frame:
+                rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                for d in by_frame[idx]:
+                    out[(d.frame, d.track_id)] = compute_frame_quality(rgb, (d.x1, d.y1, d.x2, d.y2))
+            idx += 1
+    finally:
+        cap.release()
+    return out
 
 
 def align_clip_start_epoch(feed_events: List[TransactionScanEvent]) -> float:

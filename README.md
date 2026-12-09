@@ -158,7 +158,7 @@ pip install -r requirements-core.txt
 
 ## 5. Verification & Testing
 
-TraceCart includes 46 automated tests covering:
+TraceCart includes 49 automated tests covering:
 - Clean barcode-visual pairings (`MATCHED`)
 - Unscanned item detection (`REVIEW`)
 - Low-confidence or degraded visual evidence (`ABSTAIN`)
@@ -170,7 +170,7 @@ TraceCart includes 46 automated tests covering:
 - REST API endpoint verification
 - ClockSync: honest baskets with phone skew from -90 s to +5.5 h, plus safety cases (single pair, incompatible classes)
 - Session-close reconciliation and basket count deficit
-- Live console API (`/api/live/{id}`, `/api/lab`, `/api/stress`)
+- Live console API (`/api/live/{id}`, `/api/lab`, `/api/stress`, `/api/proof/rig`, `/api/proof/real`)
 
 ```bash
 # Run the complete test suite
@@ -199,6 +199,8 @@ Key Endpoints:
 - `GET /api/live/{scenario_id}`: Scenario through v2 and v1, with clock estimate, timeline events and full evidence packets.
 - `POST /api/lab`: Clock-Skew Lab: `{skew_s, n_items, unscanned, swap}`, reconciled live.
 - `GET /api/stress`: Stored stress-benchmark report.
+- `GET /api/proof/rig?scanned=true|false`: runs OpenCV detection, tracking, zone transfer extraction, per-pixel quality checks and the engine on the test-rig clip; returns boxes, zones, the event and the decision.
+- `GET /api/proof/real`: YOLOv8n + ByteTrack detections on public-domain store footage with per-shot evidence-gate verdicts (generate with `scripts/detect_real.py` in a separate venv that has `ultralytics`).
 - `GET /api/config`: Live active configuration.
 
 ### Option B: Command Line Interface (CLI)

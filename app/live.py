@@ -13,6 +13,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from tracecart.baseline import run_baseline
 from tracecart.clocksync import estimate_offset
 from tracecart.config import Config
 from tracecart.pipeline import run
@@ -121,7 +122,7 @@ EXTRA_SCENARIOS: dict[str, Callable] = {
     "S09": lambda t: _scenario(
         t, "S09", "Honest shopper, phone clock 47 s behind",
         "Four items, all scanned. The phone's clock runs 47 s slow, so every scan looks "
-        "late. A timestamp matcher accuses all four; ClockSync recovers the offset from "
+        "late. A plain timestamp matcher sends most of them to review; ClockSync recovers the offset from "
         "the basket's rhythm and matches them.",
         "MATCHED", n_items=4, skew_s=-47.0),
     "S10": lambda t: _scenario(
@@ -182,12 +183,24 @@ def decision_view(d: Decision, scans_by_id: dict[str, TransactionScanEvent]) -> 
     }
 
 
+def baseline_decisions(visuals, scans, cfg: Config, w_base: float = 5.0) -> list[Decision]:
+    """The typical approach: detector events + nearest scan inside a time window."""
+    out: list[Decision] = []
+    for sid in sorted({v.session_id for v in visuals}):
+        out += run_baseline(
+            [v for v in visuals if v.session_id == sid],
+            [s for s in scans if s.session_id == sid], cfg, w_base=w_base,
+        )
+    return out
+
+
 def run_live(visuals, scans, cfg: Config, session_close: dict[str, float] | None = None) -> dict:
-    """Run v2 (current) and v1 (before tonight) on the same events."""
+    """Run v2 (current), v1 (before ClockSync) and the typical time-window approach."""
     t0 = time.perf_counter()
     v2 = run(visuals, scans, cfg, session_close=session_close)
     ms = (time.perf_counter() - t0) * 1000.0
     v1 = run(visuals, scans, v1_config(cfg), session_close=session_close)
+    base = baseline_decisions(visuals, scans, cfg)
     by_id = {s.s_id: s for s in scans}
     clock = None
     if visuals:
@@ -217,6 +230,7 @@ def run_live(visuals, scans, cfg: Config, session_close: dict[str, float] | None
         },
         "decisions": [decision_view(d, by_id) for d in v2],
         "decisions_v1": [decision_view(d, by_id) for d in v1],
+        "decisions_baseline": [decision_view(d, by_id) for d in base],
     }
 
 
@@ -238,3 +252,68 @@ def load_stress_report(base_dir: Path) -> dict | None:
     if not p.exists():
         return None
     return json.loads(p.read_text(encoding="utf-8"))
+
+
+# ── Visual proof: the full CV pipeline on the fixed-camera test rig ──────────
+
+_RIG_CACHE: dict[str, object] = {}
+
+
+def rig_proof(base_dir: Path, cfg: Config, scanned: bool) -> dict:
+    """Run OpenCV detection + tracking + transfer extraction + engine on the rig clip.
+
+    Detection runs live on the first request (and is then cached in memory):
+    the response reports which backend ran and how long it took.
+    """
+    import yaml
+
+    from tracecart.ingest import ingest_scan_events
+    from tracecart.pipeline import align_clip_start_epoch, load_cache_detections, load_visuals_from_cache
+    from tracecart.vision.detect_track import detect_track_clip
+
+    clip = base_dir / "data" / "clips" / "S01.mp4"
+    feed_file = base_dir / "data" / "feeds" / "feed_S01.jsonl"
+    obs = base_dir / "runs" / "proof_rig" / "obs.jsonl"
+    if "diag" not in _RIG_CACHE:
+        obs.parent.mkdir(parents=True, exist_ok=True)
+        t0 = time.perf_counter()
+        diag = detect_track_clip(str(clip), str(obs), cfg)
+        _RIG_CACHE["diag"] = dict(diag, cv_ms=round((time.perf_counter() - t0) * 1000.0, 1))
+    feed, _ = ingest_scan_events(feed_file, cfg)
+    clip_start = align_clip_start_epoch(feed)
+    visuals = load_visuals_from_cache(obs, cfg, clip_start, session_id="S01", video_path=clip)
+    scans = feed if scanned else []
+    t0 = time.perf_counter()
+    decisions = run(visuals, scans, cfg)
+    engine_ms = (time.perf_counter() - t0) * 1000.0
+    by_id = {s.s_id: s for s in scans}
+    zones = yaml.safe_load((base_dir / "configs" / "zones.yaml").read_text(encoding="utf-8"))["zones"]
+    rows = load_cache_detections(obs)
+    boxes = [
+        {"t": r["t"], "id": r["track_id"], "cls": r["class_name"], "conf": r["conf"],
+         "box": [r["x1"], r["y1"], r["x2"], r["y2"]]}
+        for r in rows
+        if (r["x2"] - r["x1"]) * (r["y2"] - r["y1"]) < 0.5 * 960 * 540  # drop MOG2 warm-up frame
+    ]
+    return {
+        "video": "/static/media/rig_s01.mp4",
+        "label": "Rendered test rig (fixed overhead camera, 960x540, 30 fps)",
+        "width": 960, "height": 540, "fps": 30,
+        "cv": _RIG_CACHE["diag"],
+        "engine_ms": round(engine_ms, 3),
+        "zones": {k: v["polygon"] for k, v in zones.items()},
+        "boxes": boxes,
+        "events": [
+            {"v_id": v.v_id, "t_pick": v.t_pick - clip_start, "t_bag": v.t_bag - clip_start,
+             "cls": max(v.cls_votes, key=v.cls_votes.get), "n_frames": v.n_frames,
+             "det_conf": v.det_conf_median, "continuity": v.track_continuity,
+             "luma": round(v.luma_mean, 1), "sharpness": round(v.blur_var_min, 1),
+             "persons": v.n_persons_max}
+            for v in visuals
+        ],
+        "scans": [{"s_id": s.s_id, "t": s.t_scan - clip_start, "sku": s.sku} for s in scans],
+        "decisions": [decision_view(d, by_id) for d in decisions],
+        "scanned": scanned,
+        "thresholds": {"luma_min": cfg.luma_min, "luma_max": cfg.luma_max, "blur_var_min": cfg.blur_var_min,
+                       "track_continuity_min": cfg.track_continuity_min, "det_conf_min": cfg.det_conf_min},
+    }

@@ -65,7 +65,8 @@ Stress benchmark: **3,000 simulated store visits, 11,492 items**, seed 7. Every 
 
 One-liners:
 - "Under the clock conditions we simulated, the old engine stopped **1 in 4** honest shoppers. TraceCart v2 stops **about 1 in 140**, while catching **more** theft, not less."
-- "Every timestamp matcher hits **100%** honest shoppers stopped once the phone is 20 s off. Ours stays at **about 0–3%** all the way to a 5.5-hour timezone bug." (Show the chart in the Benchmark tab.)
+- "Every timestamp matcher hits **100%** honest shoppers stopped once the phone is 20 s off. Ours stays at **about 0–3%** all the way to a 5.5-hour timezone bug." (Show the chart in the Results section.)
+- "Against the usual approach, a detector plus a 10 s scan window, it is **29.0% vs 0.7%** honest shoppers sent to review."
 - "We also tried the obvious fix, using server arrival time instead of phone time. Network delays make that worse: about 40% of honest shoppers stopped in our simulation."
 
 Honest caveat: say it before they ask.
@@ -80,14 +81,17 @@ python -m uvicorn app.server:app --host 127.0.0.1 --port 8000
 ```
 Open **http://localhost:8000**. Keep a phone video of the demo as a backup.
 
-1. **Scenarios tab, S01 (clean)**: "Camera saw the almond milk, phone scanned it 0.3 s later: MATCHED." 15 s.
-2. **S02 (unscanned)**: "Item into the bag, no scan, grace period over: REVIEW. Read the action text: it says *this does not establish intent*. We never call it theft." 20 s.
-3. **S08 (dark, crowded, blurry)**: "Same situation, but the video is bad, so we **ABSTAIN**. No alert. This is how we avoid false accusations." 20 s.
-4. **S09 (the hero)**: "An honest shopper scanned all 4 items, but their phone clock is 47 s slow. Left box: a timestamp matcher, our own v1, flags **4 out of 4 honest items**. It even calls one a barcode swap. Right box: ClockSync finds the phone is 46 s behind, agreed by 4 of 4 items, and **all 4 are MATCHED**. Look at the timeline: the hollow dots are where the phone wrote the scans, the black dots are after correction." 60 s.
-5. **S12 (timezone bug)**: "Here the app logged Indian time as UTC: 5.5 hours off. ClockSync corrects it, and the one item that really wasn't scanned is **still flagged**. Correcting the clock never hides theft." 30 s.
-6. **Clock-Skew Lab tab**: give the judges the slider. "Drag it anywhere." Click "+5.5 h", then click an item until it says "not scanned". 45 s.
-7. **Benchmark tab**: point at the chart: grey lines shoot to 100%, our green line stays flat at the bottom. Read the 24.4% → 1.2% headline. 30 s.
-8. Click any row to open its **evidence packet** (config hash, cost terms, clock offset). "Every decision is auditable." 15 s.
+The page is one scroll, top to bottom. No tabs.
+
+1. **Real footage (top, dark band)**: "This is real public-domain supermarket video. YOLOv8n with ByteTrack ran on this laptop, frame by frame: those are the live boxes and track IDs. On the right is our evidence gate scoring each shot. Watch the strip under the video: green shots pass, brown shots fail. **Only 2 of 23 shots are good enough to accuse anyone.** In every other shot TraceCart stays silent. A system without this gate would judge all 23." Click a brown shot with 3 people (around 5 s) to show the red crosses: *people in view 3, confidence 0.44*. 45 s.
+2. **Pick, bag, scan (second dark band)**: "Fixed overhead camera on our test rig. OpenCV detects and tracks the bottle, the dashed zones turn its path into a shelf-to-bag event, light and sharpness are **measured on the item's own pixels**, then the engine pairs it with the scan: **Matched**." Click **Shopper did not scan it**: the same video now ends in **Review, rule R20**, with the text *this does not establish intent*. "Everything you just saw ran live when I clicked." 40 s.
+3. **Same basket, two systems (S09 opens by default)**: "Left: the usual approach every prototype uses, detector plus nearest scan within 5 seconds. Right: TraceCart on the identical events. The shopper scanned all 4 items, but their phone clock is 47 s slow. The usual approach stops **3 of 4 honest items**. TraceCart found the clock 46 s behind, agreed by 4 of 4 items, and matched all of them. In the timeline, hollow dots are where the phone stamped the scans, black dots are after ClockSync." 60 s.
+4. **Phone logs IST as UTC**: "5.5 hours off. The usual approach stops 4 of 4 honest items. We correct the clock and **the one item that really wasn't scanned is still flagged**. Correcting the clock never hides a loss." 30 s.
+5. **Dark, crowded video**: "The usual approach sends this shopper to review on unusable video. We say *no alert*." 15 s.
+6. **Build your own basket**: hand it to the judges. Click **+5.5 h**, then click an item until it says *not scanned*. 30 s.
+7. **Results (simulated, labelled as such)**: the grey lines shoot to 100% as the clock drifts, our green line stays at the bottom. Honest shoppers sent to review: **29.0% for the 10 s window vs 0.7% for TraceCart**. Say the trade-off before they ask: "We flag a bit fewer unscanned items, 86% vs 93%, because we refuse to alert when the video can't prove it." 30 s.
+8. Click any row in the side-by-side table to open its **evidence packet** (config hash, cost terms, clock offset). "Every decision is auditable." 15 s.
+9. Finish on **What is real on this page** at the bottom. Judges trust a team that labels its own simulations.
 
 Use the words: *verification*, *mismatch*, *unpaid item*. **Never say *thief*, *caught* or *shoplifter* about a person.**
 
@@ -104,14 +108,17 @@ Use the words: *verification*, *mismatch*, *unpaid item*. **Never say *thief*, *
 | **Session-close reconciliation + basket count deficit** | **Real, new tonight, tested** |
 | **Stress benchmark (3,000 sessions, 6 systems)** | **Real code, SIMULATED data** |
 | **Live console** (`/`): Scenarios, Clock-Skew Lab, Benchmark | **New tonight; every number comes from the engine** |
-| Computer vision front end | **Prototype.** OpenCV MOG2 background subtraction plus centroid tracking (YOLOv8 code path exists, but `ultralytics` is not installed). The "REAL01/REAL03" clips are **rendered test clips, not store footage.** |
+| Computer vision front end | **Prototype.** OpenCV MOG2 background subtraction plus centroid tracking runs live on the rendered test-rig clip (`/api/proof/rig`). Light and sharpness are now measured on each detection's pixels (before tonight they were never measured, so every video event abstained). |
+| Real-footage proof | **Real video, real detector.** `scripts/detect_real.py` ran YOLOv8n (COCO, pretrained, not fine-tuned) + ByteTrack in a separate venv `.venv-vision` on a public-domain U.S. Marine Corps commissary video from Wikimedia Commons. Output is `app/static/media/kadena_detections.json`, served at `/api/proof/real`. This footage has **no scan data**: it proves the detector and the evidence gate, not matching. |
 | Video upload (`/legacy`) | Runs real OpenCV on your clip, but the **scan line is synthetic**, so it always matches |
-| Tests | **46 passing** (`python -m pytest tests -q`) |
+| Tests | **49 passing** (`python -m pytest tests -q`) |
 
 ### Landmines: do not say or show these
 - **Don't present the `/legacy` dashboard scenario panels.** They were a design mock-up with invented text ("cart load-cells", "depth cloud", rule "R08" which doesn't exist). I added a warning banner to that page, and `/` now opens the live console.
 - **Don't claim** "<0.15% false interventions", "certified", "production", "deployed" or "real store data".
-- **Don't call** the naive window "Everseen's method". Say "a timestamp-window matcher".
+- **Don't call** the naive window "Everseen's method" or name any competitor. Say "the usual approach: detector plus a time window".
+- **Don't say** the real footage was matched against scans. It has none. It shows the detector and the gate.
+- **Don't say** YOLO was trained by us. It is the stock pretrained YOLOv8n. COCO covers only a handful of grocery classes (bottle, cup, banana, apple, orange), so confidence on real shelves is low: one reason the gate closes on most shots. Fine-tuning on retail SKUs is roadmap.
 - If asked about the vision model: "Our CV front end is a lightweight prototype. **Our contribution is the decision layer that sits on top of any detector**, including Everseen's own." This is your strongest positioning: Everseen already has world-class vision. You built what decides **what to do** with vision plus scans, safely.
 
 ## 6. Judge questions and answers
@@ -178,8 +185,9 @@ Winning teams usually have:
 ## 9. Commands
 
 ```
-python -m pytest tests -q                                   # 46 tests
+python -m pytest tests -q                                   # 49 tests
 python -m tracecart.eval.stress --sessions 3000 --seed 7    # regenerate benchmark (~45 s)
 python -m uvicorn app.server:app --host 127.0.0.1 --port 8000
+.venv-vision\Scripts\python scripts\detect_real.py data\real\kadena_commissary.webm kadena   # redo the YOLO run (~3 min, CPU)
 ```
 Files: `reports/STRESS_BENCHMARK.md`, `reports/clock_skew_sweep.png` (slide-ready chart), `reports/stress_benchmark.json`.

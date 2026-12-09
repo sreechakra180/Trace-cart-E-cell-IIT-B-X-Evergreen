@@ -55,6 +55,7 @@ def extract_transfer_events(
     *,
     session_id: Optional[str] = None,
     clip_name: Optional[str] = None,
+    det_quality: Optional[Dict[Tuple[int, int], Tuple[float, float]]] = None,
 ) -> List[dict]:
     """Convert detection+track stream into transfer event dicts.
 
@@ -144,8 +145,20 @@ def extract_transfer_events(
         det_conf_median = _median(confs)
         track_continuity = len(dets) / max(1, dets[-1].frame - dets[0].frame + 1)
         gap_max_s = _max_gap_s(dets)
-        luma_mean = cfg.get("luma_mean", 0.0)
-        blur_var_min = cfg.get("blur_var_min", 0.0)
+        # Frame quality must be *measured* on the item's own pixels. Without
+        # measurements luma stays 0, which fails the evidence gate (ABSTAIN):
+        # unknown quality is never treated as good quality.
+        measured = [det_quality[(d.frame, d.track_id)] for d in dets
+                    if det_quality and (d.frame, d.track_id) in det_quality]
+        if measured:
+            luma_mean = sum(m[0] for m in measured) / len(measured)
+            # 10th percentile, not the minimum: one warm-up or occluded frame
+            # must not veto a track that is sharp everywhere else.
+            blurs = sorted(m[1] for m in measured)
+            blur_var_min = blurs[int(0.1 * (len(blurs) - 1))]
+        else:
+            luma_mean = 0.0
+            blur_var_min = 0.0
 
         # cls_votes: confidence-weighted class distribution
         cls_votes: Dict[str, float] = {}

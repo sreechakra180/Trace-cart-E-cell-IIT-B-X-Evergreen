@@ -36,6 +36,7 @@ from app.live import (
     SKU_CLASS,
     lab_run,
     load_stress_report,
+    rig_proof,
     run_live,
 )
 from tracecart.eval.metrics import score
@@ -421,7 +422,7 @@ def get_index():
     """Serve the live finals console (every number computed by the engine)."""
     live_file = STATIC_DIR / "console.html"
     if live_file.exists():
-        return FileResponse(str(live_file))
+        return FileResponse(str(live_file), headers={"Cache-Control": "no-cache"})
     return get_legacy_index()
 
 
@@ -1110,3 +1111,18 @@ def stress_report():
     if rep is None:
         raise HTTPException(status_code=404, detail="Run: python -m tracecart.eval.stress")
     return rep
+
+
+@app.get("/api/proof/rig")
+def proof_rig(scanned: bool = True):
+    """Full CV chain on the test-rig clip: detection, tracking, transfer event, decision."""
+    return rig_proof(BASE_DIR, ACTIVE_CONFIG, scanned)
+
+
+@app.get("/api/proof/real")
+def proof_real():
+    """YOLOv8n + ByteTrack detections on real store footage, scored by the evidence gate."""
+    p = STATIC_DIR / "media" / "kadena_detections.json"
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="Run scripts/detect_real.py first")
+    return FileResponse(str(p), media_type="application/json")

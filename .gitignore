@@ -120,3 +120,7 @@ pyrightconfig.json
 # Antigravity (frontend) - reserved, keep out of backend repo
 antigravity/
 Antigravity/
+# Finals visual proof: large downloads (regenerate, do not commit)
+.venv-vision/
+data/real/
+data/models/

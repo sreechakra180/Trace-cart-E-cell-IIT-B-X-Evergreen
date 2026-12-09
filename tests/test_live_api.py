@@ -54,7 +54,7 @@ def test_live_rejects_bad_scenario_id():
 
 def test_root_serves_live_console():
     r = client.get("/")
-    assert r.status_code == 200 and "Clock-Skew Lab" in r.text
+    assert r.status_code == 200 and "/api/proof/rig" in r.text and "Same basket, two systems" in r.text
 
 
 def test_stress_report_endpoint():
@@ -64,3 +64,34 @@ def test_stress_report_endpoint():
     rep = r.json()
     assert rep["n_sessions"] >= 3000
     assert "TraceCart v2 (ClockSync + session-close)" in rep["results"]
+
+
+def test_baseline_column_shows_time_window_failure_on_skew():
+    r = client.get("/api/live/S12").json()
+    # The usual detector + time-window approach sends every item to review.
+    assert _states(r["decisions_baseline"]) == ["REVIEW"] * 5
+    assert _states(r["decisions"]).count("REVIEW") == 1
+
+
+def test_rig_proof_runs_real_cv_chain():
+    paid = client.get("/api/proof/rig?scanned=true").json()
+    assert paid["cv"]["backend"].startswith("opencv")
+    assert paid["cv"]["frames_processed"] > 0
+    assert len(paid["events"]) == 1 and paid["events"][0]["cls"] == "bottle"
+    # Frame quality is measured on the item's pixels, not assumed.
+    ev = paid["events"][0]
+    assert paid["thresholds"]["luma_min"] <= ev["luma"] <= paid["thresholds"]["luma_max"]
+    assert ev["sharpness"] >= paid["thresholds"]["blur_var_min"]
+    assert [(d["state"], d["rule_id"]) for d in paid["decisions"]] == [("MATCHED", "R10")]
+    unpaid = client.get("/api/proof/rig?scanned=false").json()
+    assert [(d["state"], d["rule_id"]) for d in unpaid["decisions"]] == [("REVIEW", "R20")]
+
+
+def test_real_footage_proof_is_served_and_gated():
+    r = client.get("/api/proof/real")
+    if r.status_code == 404:
+        pytest.skip("real-footage detections not generated on this machine")
+    d = r.json()
+    assert d["shots"] and d["frames"]
+    for s in d["shots"]:
+        assert s["gate_pass"] == (not s["gate_failed"])
