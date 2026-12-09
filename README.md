@@ -28,6 +28,24 @@ Mobile Scan & Go shopping reduces customer checkout friction but introduces acut
 4. **Truth-in-Engineering Baseline**:
    - Honest, rigorously benchmarked performance. Zero fabricated metrics, zero claims of production deployment, and explicit Wilson 95% confidence intervals on benchmark splits.
 
+### New for the national finals: the phone-clock problem
+
+In Mobile Scan & Go the **scan timestamp is written by the customer's phone**, the pick timestamp by the store camera. Every timestamp-window matcher silently assumes the two clocks agree. When a phone is 15 s off, or logs IST as UTC (+5.5 h), every item of an **honest** shopper looks unscanned.
+
+- **ClockSync** (`src/tracecart/clocksync.py`): estimates each session's phone-vs-camera offset by consensus voting over class-compatible (item, scan) pairs, which is a 1-D Hough / RANSAC over offsets. It corrects only when at least 2 items agree, never accuses on a single-pair suspicion (R23), and records the offset in every evidence packet.
+- **Session-close reconciliation** (R14 / R24): before any REVIEW leaves the engine, unclaimed compatible scan lines are offered to unmatched items (late, but paid). A basket with more items than compatible lines gets a gentle exit check (R24), not an item accusation.
+- **Safe assignment**: the Hungarian matcher gets a per-item "leave unmatched" option at the acceptance threshold, so it can no longer force an honest item onto a neighbour's scan of another product (a fake barcode-swap REVIEW).
+- **Stress benchmark** (`python -m tracecart.eval.stress`): 3,000 simulated sessions (11,492 items), with six systems scored on the same sessions. **Simulated; all assumptions are listed in the report.**
+
+| Simulated, N=3,000 sessions | TraceCart v1 | **TraceCart v2** |
+|---|---|---|
+| Honest shoppers wrongly stopped | 24.4% | **0.7%** (95% CI 0.5–1.2%) |
+| Unscanned items flagged | 81.7% | **86.0%** |
+| Unscanned items flagged, clear video | 91.2% | **96.0%** |
+| Abstain rate | 9.6% | **4.4%** |
+
+See `reports/STRESS_BENCHMARK.md` and `reports/clock_skew_sweep.png`. The live console at `/` shows every scenario side by side (v1 vs v2), with an interactive **Clock-Skew Lab**.
+
 ---
 
 ## 2. System Architecture
@@ -140,7 +158,7 @@ pip install -r requirements-core.txt
 
 ## 5. Verification & Testing
 
-TraceCart includes 13 automated tests covering:
+TraceCart includes 46 automated tests covering:
 - Clean barcode-visual pairings (`MATCHED`)
 - Unscanned item detection (`REVIEW`)
 - Low-confidence or degraded visual evidence (`ABSTAIN`)
@@ -150,6 +168,9 @@ TraceCart includes 13 automated tests covering:
 - Ambiguous candidate matching
 - Wilson score 95% confidence bounds
 - REST API endpoint verification
+- ClockSync: honest baskets with phone skew from -90 s to +5.5 h, plus safety cases (single pair, incompatible classes)
+- Session-close reconciliation and basket count deficit
+- Live console API (`/api/live/{id}`, `/api/lab`, `/api/stress`)
 
 ```bash
 # Run the complete test suite
@@ -162,7 +183,7 @@ pytest tests/ -v
 
 ### Option A: Interactive Web Console (Recommended)
 
-TraceCart provides a dark obsidian single-page console with live workbench inspection, scenario selection, real-time telemetry, and evidence packet drill-down.
+`/` serves the live finals console: scenarios S01-S12 run through the engine (v1 vs v2 side by side), the interactive Clock-Skew Lab, and the stress benchmark. It has no CDN dependencies and works offline. The earlier Stitch console (with video upload) is at `/legacy`; its scenario panels are a design mock-up.
 
 ```bash
 # Launch the unified server
@@ -175,6 +196,9 @@ Key Endpoints:
 - `GET /api/scenarios`: Available benchmark scenarios (`S01` through `S08`).
 - `POST /api/run/{scenario_id}`: Execute reconciliation and return decisions & evidence.
 - `GET /api/evaluation`: Aggregate benchmark performance with Wilson confidence intervals.
+- `GET /api/live/{scenario_id}`: Scenario through v2 and v1, with clock estimate, timeline events and full evidence packets.
+- `POST /api/lab`: Clock-Skew Lab: `{skew_s, n_items, unscanned, swap}`, reconciled live.
+- `GET /api/stress`: Stored stress-benchmark report.
 - `GET /api/config`: Live active configuration.
 
 ### Option B: Command Line Interface (CLI)

@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TraceCart — Live Console</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --panel: #ffffff; --ink: #16130f; --ink2: #4a443c; --muted: #8a8276;
+    --line: #e4dfd5; --line2: #d3ccbf;
+    --ok: #1f7a4f; --ok-bg: #e5f3ec; --warn: #a76400; --warn-bg: #fbf0dc;
+    --bad: #b3261e; --bad-bg: #fbe7e5; --info: #3b5b8c; --info-bg: #e7eef8;
+    --accent: #16130f;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+  body { font-size: 15px; line-height: 1.45; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 24px;
+           padding: 18px 32px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
+  .brand { display: flex; align-items: baseline; gap: 14px; }
+  .brand h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+  .brand span { color: var(--muted); font-size: 14px; }
+  nav { display: flex; gap: 4px; }
+  nav button { border: 0; background: transparent; padding: 9px 16px; border-radius: 8px; font: inherit; font-weight: 600;
+               color: var(--ink2); cursor: pointer; }
+  nav button.active { background: var(--ink); color: #fff; }
+  nav a { padding: 9px 12px; color: var(--muted); text-decoration: none; font-size: 14px; }
+  .status { font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: right; }
+  .status b { color: var(--ok); }
+  main { padding: 24px 32px 60px; max-width: 1500px; margin: 0 auto; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .grid { display: grid; grid-template-columns: 290px 1fr; gap: 24px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; }
+  .card h2 { margin: 0 0 4px; font-size: 21px; letter-spacing: -0.01em; }
+  .card h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .sub { color: var(--ink2); margin: 0 0 14px; max-width: 900px; }
+  .sclist { display: flex; flex-direction: column; gap: 6px; }
+  .sc { text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 10px 12px; cursor: pointer; font: inherit; }
+  .sc:hover { border-color: var(--line2); }
+  .sc.active { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  .sc .id { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .sc .t { font-weight: 600; font-size: 14px; }
+  .sc .new { font-size: 10px; font-weight: 700; color: var(--info); background: var(--info-bg); padding: 1px 6px; border-radius: 4px; margin-left: 6px; }
+  .pill { display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.03em; }
+  .MATCHED { color: var(--ok); background: var(--ok-bg); }
+  .REVIEW { color: var(--bad); background: var(--bad-bg); }
+  .ABSTAIN { color: var(--warn); background: var(--warn-bg); }
+  .INFO { color: var(--info); background: var(--info-bg); }
+  .verdicts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+  .verdict { border-radius: 12px; padding: 14px 16px; border: 1px solid var(--line); }
+  .verdict .lbl { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .verdict .big { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; }
+  .verdict .note { font-size: 13px; color: var(--ink2); margin-top: 4px; }
+  .verdict.v1 { background: #faf8f4; }
+  .verdict.v2 { border-color: var(--ink); }
+  .clockbox { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; font-family: var(--mono); font-size: 13px;
+              background: #faf8f4; border: 1px dashed var(--line2); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+  .clockbox b { font-size: 15px; }
+  svg text { font-family: var(--sans); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600;
+       padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr.row { cursor: pointer; }
+  tr.row:hover td { background: #faf8f4; }
+  .mono { font-family: var(--mono); font-size: 12.5px; }
+  .muted { color: var(--muted); }
+  .action { font-size: 13px; color: var(--ink2); max-width: 460px; }
+  pre.packet { background: #1b1814; color: #efe9df; border-radius: 10px; padding: 14px; font-size: 12px; max-height: 420px; overflow: auto; margin: 10px 0 0; }
+  .controls { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; }
+  .slider { width: 100%; accent-color: var(--ink); }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .presets button, .chip { border: 1px solid var(--line2); background: var(--panel); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  .presets button:hover, .chip:hover { border-color: var(--ink); }
+  .chip.on-unscanned { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+  .chip.on-swap { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+  .items { display: flex; flex-wrap: wrap; gap: 6px; }
+  .skewval { font-family: var(--mono); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 18px; }
+  .kpi .v { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; }
+  .kpi .from { font-size: 14px; color: var(--muted); text-decoration: line-through; margin-right: 8px; }
+  .kpi .l { font-size: 13px; color: var(--ink2); }
+  .sim { display: inline-block; font-size: 11px; font-weight: 700; color: var(--warn); background: var(--warn-bg); padding: 2px 8px; border-radius: 4px; letter-spacing: 0.04em; }
+  details summary { cursor: pointer; color: var(--ink2); font-weight: 600; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink2); margin-top: 6px; }
+  .legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+  .err { color: var(--bad); font-family: var(--mono); }
+  @media (max-width: 1000px) { .grid, .controls, .verdicts { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><h1>TraceCart</h1><span>Evidence-first reconciliation for Mobile Scan &amp; Go</span></div>
+  <nav>
+    <button data-tab="scenarios" class="active">Scenarios</button>
+    <button data-tab="lab">Clock-Skew Lab</button>
+    <button data-tab="bench">Benchmark</button>
+    <a href="/legacy" title="Earlier console with video upload">Video pipeline ↗</a>
+  </nav>
+  <div class="status" id="status">engine: connecting…</div>
+</header>
+
+<main>
+  <!-- ── Scenarios ─────────────────────────────────────────── -->
+  <section class="tab active" id="tab-scenarios">
+    <div class="grid">
+      <div class="card"><h3>Scenarios</h3><div class="sclist" id="sclist"></div></div>
+      <div class="card" id="sc-out"><p class="muted">Pick a scenario.</p></div>
+    </div>
+  </section>
+
+  <!-- ── Lab ───────────────────────────────────────────────── -->
+  <section class="tab" id="tab-lab">
+    <div class="card" style="margin-bottom:18px">
+      <h2>Clock-Skew Lab</h2>
+      <p class="sub">The scan time in Mobile Scan &amp; Go comes from the <b>customer's phone</b>; the pick time comes from the
+        <b>store camera</b>. Move the phone clock and watch what a timestamp matcher does to an honest shopper.
+        Every verdict below is computed live by the engine.</p>
+      <div class="controls">
+        <div>
+          <div class="muted" style="font-size:13px">Phone clock offset vs store camera</div>
+          <div class="skewval" id="skewval">0 s</div>
+          <input type="range" min="-120" max="120" step="1" value="0" class="slider" id="skew">
+          <div class="presets">
+            <button data-skew="0">In sync</button>
+            <button data-skew="8">+8 s</button>
+            <button data-skew="-47">−47 s</button>
+            <button data-skew="180">+3 min</button>
+            <button data-skew="19800">+5.5 h (IST logged as UTC)</button>
+          </div>
+        </div>
+        <div>
+          <div class="muted" style="font-size:13px;margin-bottom:6px">Basket size</div>
+          <div class="presets" id="nitems"></div>
+          <div class="muted" style="font-size:13px;margin:12px 0 6px">Click an item to cycle: honest → <span style="color:var(--bad)">not scanned</span> → <span style="color:var(--warn)">barcode swap</span></div>
+          <div class="items" id="itemchips"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="lab-out"></div>
+  </section>
+
+  <!-- ── Benchmark ─────────────────────────────────────────── -->
+  <section class="tab" id="tab-bench">
+    <div class="card" id="bench-out"><p class="muted">Loading benchmark…</p></div>
+  </section>
+</main>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (x) => String(x ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const NEW = new Set(["S09", "S10", "S11", "S12"]);
+const STATE_COLOR = { MATCHED: "#1f7a4f", REVIEW: "#b3261e", ABSTAIN: "#a76400", INFO: "#3b5b8c" };
+
+// ── Tabs ──
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + b.dataset.tab));
+  if (b.dataset.tab === "lab" && !labLoaded) { labLoaded = true; runLab(); }
+  if (b.dataset.tab === "bench" && !benchLoaded) { benchLoaded = true; loadBench(); }
+});
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body) } : {});
+  if (!r.ok) throw new Error(path + " → HTTP " + r.status);
+  return r.json();
+}
+
+// ── Status ──
+api("/api/status").then(s => {
+  $("#status").innerHTML = `engine <b>online</b> · config ${esc(s.active_config_hash)}<br>local prototype · no internet needed`;
+}).catch(() => { $("#status").innerHTML = '<span class="err">engine offline</span>'; });
+
+// ── Timeline (camera lane vs phone lanes) ──
+function timeline(res, opts = {}) {
+  const ev = res.events, W = 1000, H = 230, L = 150, R = 24;
+  const vis = ev.visuals, scans = ev.scans;
+  if (!vis.length) return "";
+  const decByV = {}; res.decisions.forEach(d => decByV[d.v_id] = d);
+  let lo = Math.min(...vis.map(v => v.t_pick)), hi = Math.max(...vis.map(v => v.t_bag));
+  scans.forEach(s => { if (s.t_corrected != null) { lo = Math.min(lo, s.t_corrected); hi = Math.max(hi, s.t_corrected); } });
+  // show the raw phone times too when they are near enough to fit on one axis
+  const vlo = lo, vhi = hi;
+  scans.forEach(s => { if (s.t_phone != null && s.t_phone > vlo - 240 && s.t_phone < vhi + 240) { lo = Math.min(lo, s.t_phone); hi = Math.max(hi, s.t_phone); } });
+  const pad = Math.max(6, (hi - lo) * 0.08); lo -= pad; hi += pad;
+  const x = t => L + (t - lo) / (hi - lo) * (W - L - R);
+  const lane = { cam: 52, raw: 122, fix: 192 };
+  const corrected = res.clock && res.clock.status === "corrected";
+  let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Timeline of camera events and phone scans">`;
+  const laneLbl = (y, a, b) => `<text x="0" y="${y - 4}" font-size="13" font-weight="700" fill="#16130f">${a}</text><text x="0" y="${y + 12}" font-size="11.5" fill="#8a8276">${b}</text><line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#e4dfd5"/>`;
+  g += laneLbl(lane.cam, "Camera", "store clock");
+  g += laneLbl(lane.raw, "Phone scans", "as the phone wrote them");
+  g += laneLbl(lane.fix, corrected ? "After ClockSync" : "Scans used", corrected ? `shifted ${fmtSkew(-res.clock.offset_s)}` : "no correction needed");
+  // seconds ticks
+  const span = hi - lo, step = span > 200 ? 60 : span > 80 ? 20 : 10;
+  for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) {
+    g += `<line x1="${x(t)}" x2="${x(t)}" y1="${lane.cam - 26}" y2="${H - 12}" stroke="#f0ece4"/>`;
+    g += `<text x="${x(t)}" y="${H - 1}" font-size="10.5" fill="#a59c8f" text-anchor="middle">${Math.round(t - ev.t0)} s</text>`;
+  }
+  // links item → selected scan (corrected lane)
+  const scanById = {}; scans.forEach(s => scanById[s.s_id] = s);
+  vis.forEach(v => {
+    const d = decByV[v.v_id]; if (!d || !d.selected_s_id) return;
+    const s = scanById[d.selected_s_id]; if (!s || s.t_corrected == null) return;
+    g += `<line x1="${x((v.t_pick + v.t_bag) / 2)}" y1="${lane.cam + 8}" x2="${x(s.t_corrected)}" y2="${lane.fix - 8}" stroke="${STATE_COLOR[d.state]}" stroke-width="1.6" stroke-dasharray="4 3" opacity=".75"/>`;
+  });
+  vis.forEach(v => {
+    const d = decByV[v.v_id] || {}; const c = STATE_COLOR[d.state] || "#16130f";
+    g += `<rect x="${x(v.t_pick)}" y="${lane.cam - 9}" width="${Math.max(6, x(v.t_bag) - x(v.t_pick))}" height="18" rx="4" fill="${c}" opacity=".9"/>`;
+    g += `<text x="${x((v.t_pick + v.t_bag) / 2)}" y="${lane.cam - 15}" font-size="11.5" text-anchor="middle" fill="#16130f">${esc(shortName(v.product))}</text>`;
+  });
+  const offL = [], offR = [];
+  scans.forEach(s => {
+    if (s.t_phone == null) return;
+    const px = x(s.t_phone);
+    if (px < L) offL.push(s); else if (px > W - R) offR.push(s);
+    else {
+      g += `<circle cx="${px}" cy="${lane.raw}" r="6" fill="#fff" stroke="#4a443c" stroke-width="2"/>`;
+      g += `<text x="${px}" y="${lane.raw - 11}" font-size="11" text-anchor="middle" fill="#4a443c">${esc(shortName(s.product))}</text>`;
+    }
+    if (s.t_corrected != null) {
+      g += `<circle cx="${x(s.t_corrected)}" cy="${lane.fix}" r="6" fill="#16130f"/>`;
+      g += `<text x="${x(s.t_corrected)}" y="${lane.fix - 11}" font-size="11" text-anchor="middle" fill="#16130f">${esc(shortName(s.product))}</text>`;
+    }
+  });
+  [[offL, L + 4, "start", "◀ "], [offR, W - R - 4, "end", ""]].forEach(([arr, px, anchor, pre]) => {
+    if (!arr.length) return;
+    const d = arr[0].t_phone - (arr[0].t_corrected ?? arr[0].t_phone);
+    const label = `${pre}${arr.length} scan${arr.length > 1 ? "s" : ""} written ${fmtSkew(d)} away (off this axis)${pre ? "" : " ▶"}`;
+    g += `<text x="${px}" y="${lane.raw + 4}" font-size="12" font-weight="600" text-anchor="${anchor}" fill="#b3261e">${esc(label)}</text>`;
+  });
+  return g + "</svg>";
+}
+const shortName = n => (n || "").split(" ").slice(0, 2).join(" ");
+function fmtSkew(s) {
+  const a = Math.abs(s), sign = s < 0 ? "−" : "+";
+  if (a >= 3600) return `${sign}${(a / 3600).toFixed(a % 3600 ? 2 : 1)} h`;
+  if (a >= 120) return `${sign}${(a / 60).toFixed(1)} min`;
+  return `${sign}${a.toFixed(a < 10 ? 1 : 0)} s`;
+}
+
+function summarise(ds) {
+  const c = { MATCHED: 0, REVIEW: 0, ABSTAIN: 0, INFO: 0 };
+  ds.forEach(d => c[d.state]++);
+  return c;
+}
+function verdictText(c) {
+  return Object.entries(c).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(" · ") || "no decisions";
+}
+
+function resultBlock(res, truth) {
+  const c1 = summarise(res.decisions_v1), c2 = summarise(res.decisions);
+  const honestBad = truth ? res.decisions_v1.filter(d => d.state === "REVIEW" && truth[d.v_id] === "MATCHED").length : 0;
+  const honestBad2 = truth ? res.decisions.filter(d => d.state === "REVIEW" && truth[d.v_id] === "MATCHED").length : 0;
+  const ck = res.clock || {};
+  let clock = "";
+  if (ck.status === "corrected") clock = `<div class="clockbox">⏱ ClockSync: phone clock is <b>${fmtSkew(Math.abs(ck.offset_s)).slice(1)} ${ck.offset_s < 0 ? "behind" : "ahead of"}</b> the camera · agreed by <b>${ck.inliers}/${ck.n_visual}</b> items (raw clocks explained ${ck.inliers_at_zero}) · correction recorded in every evidence packet</div>`;
+  else if (ck.status === "suspected") clock = `<div class="clockbox">⏱ ClockSync: only one item supports a ${fmtSkew(ck.offset_s)} offset — not enough to correct, so the engine will not accuse on it.</div>`;
+  else clock = `<div class="clockbox">⏱ ClockSync: phone and camera clocks agree — no correction applied.</div>`;
+  const v1note = truth ? (honestBad ? `<span style="color:var(--bad);font-weight:600">${honestBad} honest item${honestBad > 1 ? "s" : ""} wrongly sent to REVIEW</span>` : "no honest item flagged") : "";
+  const v2note = truth ? (honestBad2 ? `<span style="color:var(--bad);font-weight:600">${honestBad2} honest item(s) flagged</span>` : "no honest item flagged") : "";
+  let rows = "";
+  const v1by = {}; res.decisions_v1.forEach(d => v1by[d.v_id] = d);
+  const prodBy = {}; res.events.visuals.forEach(v => prodBy[v.v_id] = v);
+  res.decisions.forEach((d, i) => {
+    const v = prodBy[d.v_id] || {}, o = v1by[d.v_id] || {};
+    rows += `<tr class="row" data-i="${i}">
+      <td><b>${esc(v.product || d.v_id)}</b><div class="mono muted">${esc(d.v_id)} · camera sees “${esc(v.cls || "")}”</div></td>
+      <td>${truth ? `<span class="pill ${truth[d.v_id]}">${truth[d.v_id] === "MATCHED" ? "PAID" : "NOT PAID"}</span>` : ""}</td>
+      <td><span class="pill ${o.state}">${esc(o.state)}</span> <span class="mono muted">${esc(o.rule_id)}</span></td>
+      <td><span class="pill ${d.state}">${esc(d.state)}</span> <span class="mono muted">${esc(d.rule_id)}</span>
+        <div class="mono muted">${esc(d.reason_codes.join(", "))}</div></td>
+      <td class="action">${esc(d.recommended_action)}</td></tr>
+      <tr id="pk-${i}" style="display:none"><td colspan="5"><pre class="packet">${esc(JSON.stringify(d.packet, null, 2))}</pre></td></tr>`;
+  });
+  return `${clock}${timeline(res)}
+    <div class="legend"><span><i style="background:#1f7a4f"></i>MATCHED</span><span><i style="background:#b3261e"></i>REVIEW (human check)</span><span><i style="background:#a76400"></i>ABSTAIN (no alert)</span><span>dashed line = the scan the engine paired with the item</span></div>
+    <div class="verdicts">
+      <div class="verdict v1"><div class="lbl">Timestamp matching only (TraceCart v1)</div><div class="big">${verdictText(c1)}</div><div class="note">${v1note}</div></div>
+      <div class="verdict v2"><div class="lbl">TraceCart v2 · ClockSync + session-close · ${res.latency_ms} ms</div><div class="big">${verdictText(c2)}</div><div class="note">${v2note}</div></div>
+    </div>
+    <table><thead><tr><th>Item</th><th>Truth</th><th>v1</th><th>v2 (live)</th><th>Recommended action</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="muted" style="font-size:12.5px;margin-top:10px">Click a row to open its sealed evidence packet (config hash, cost terms, clock offset, timing).</p>`;
+}
+function wirePackets(root) {
+  root.querySelectorAll("tr.row").forEach(tr => tr.onclick = () => {
+    const p = root.querySelector("#pk-" + tr.dataset.i); p.style.display = p.style.display === "none" ? "" : "none";
+  });
+}
+
+// ── Scenarios ──
+let currentSc = null;
+api("/api/scenarios").then(list => {
+  $("#sclist").innerHTML = list.map(s => `<button class="sc" data-id="${esc(s.id)}">
+     <div><span class="id">${esc(s.id)}</span>${NEW.has(s.id) ? '<span class="new">NEW</span>' : ""}</div>
+     <div class="t">${esc(s.title)}</div>
+     <div><span class="pill ${esc(s.expected_state)}">expect ${esc(s.expected_state)}</span></div></button>`).join("");
+  document.querySelectorAll(".sc").forEach(b => b.onclick = () => loadScenario(b.dataset.id));
+  loadScenario("S09");
+}).catch(e => { $("#sclist").innerHTML = `<p class="err">${esc(e.message)}</p>`; });
+
+async function loadScenario(id) {
+  currentSc = id;
+  document.querySelectorAll(".sc").forEach(b => b.classList.toggle("active", b.dataset.id === id));
+  const out = $("#sc-out");
+  try {
+    const res = await api("/api/live/" + id);
+    const truth = {}; (res.metadata.ground_truth || []).forEach(g => truth[g.v_id] = g.true_state === "MATCHED" ? "MATCHED" : (g.scanned ? "MATCHED" : "REVIEW"));
+    out.innerHTML = `<h2>${esc(res.scenario)} · ${esc(res.metadata.title)}</h2><p class="sub">${esc(res.metadata.desc)}</p>${resultBlock(res, truth)}`;
+    wirePackets(out);
+  } catch (e) { out.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+
+// ── Lab ──
+let labLoaded = false, labState = { skew: 0, n: 4, items: {} };
+const PRODUCTS = ["Almond Beverage", "Greek Yogurt", "Hass Avocado", "Organic Oranges", "Single Origin", "Sourdough Loaf", "Mineral Water", "Bananas (loose)"];
+$("#nitems").innerHTML = [1, 2, 3, 4, 5, 6, 8].map(n => `<button data-n="${n}">${n}</button>`).join("");
+document.querySelectorAll("#nitems button").forEach(b => b.onclick = () => { labState.n = +b.dataset.n; labState.items = {}; drawChips(); runLab(); });
+function drawChips() {
+  document.querySelectorAll("#nitems button").forEach(b => b.style.borderColor = +b.dataset.n === labState.n ? "var(--ink)" : "");
+  let h = "";
+  for (let i = 0; i < labState.n; i++) {
+    const st = labState.items[i] || "honest";
+    h += `<button class="chip ${st !== "honest" ? "on-" + st : ""}" data-i="${i}">${esc(PRODUCTS[i % PRODUCTS.length])}${st === "unscanned" ? " · not scanned" : st === "swap" ? " · scanned as bananas" : ""}</button>`;
+  }
+  $("#itemchips").innerHTML = h;
+  document.querySelectorAll("#itemchips .chip").forEach(c => c.onclick = () => {
+    const i = +c.dataset.i, cur = labState.items[i] || "honest";
+    let nxt = cur === "honest" ? "unscanned" : cur === "unscanned" ? "swap" : "honest";
+    if (nxt === "swap") Object.keys(labState.items).forEach(k => { if (labState.items[k] === "swap") labState.items[k] = "honest"; });
+    labState.items[i] = nxt; drawChips(); runLab();
+  });
+}
+drawChips();
+let labTimer = null;
+$("#skew").oninput = e => { labState.skew = +e.target.value; $("#skewval").textContent = fmtSkew(labState.skew); clearTimeout(labTimer); labTimer = setTimeout(runLab, 90); };
+document.querySelectorAll(".presets button[data-skew]").forEach(b => b.onclick = () => {
+  labState.skew = +b.dataset.skew; $("#skew").value = Math.max(-120, Math.min(120, labState.skew));
+  $("#skewval").textContent = fmtSkew(labState.skew); runLab();
+});
+async function runLab() {
+  const unscanned = [], body = { skew_s: labState.skew, n_items: labState.n, unscanned, swap: null };
+  Object.entries(labState.items).forEach(([i, st]) => { if (st === "unscanned") unscanned.push(+i); if (st === "swap") body.swap = +i; });
+  try {
+    const res = await api("/api/lab", body);
+    const truth = {};
+    res.events.visuals.forEach((v, i) => truth[v.v_id] = (labState.items[i] || "honest") === "honest" ? "MATCHED" : "REVIEW");
+    $("#lab-out").innerHTML = resultBlock(res, truth);
+    wirePackets($("#lab-out"));
+  } catch (e) { $("#lab-out").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+
+// ── Benchmark ──
+let benchLoaded = false;
+const SYS_STYLE = {
+  "Naive timestamp window 5 s": ["#a8a196", "6 4"], "Timestamp window 10 s": ["#7d766b", "6 4"],
+  "Server-arrival time 10 s": ["#b08f5a", "2 4"], "TraceCart v1 (before tonight)": ["#c0553a", ""],
+  "TraceCart v1 + ClockSync": ["#4d79b8", ""], "TraceCart v2 (ClockSync + session-close)": ["#1f7a4f", ""],
+};
+function pct(r) { return r && r.rate != null ? (100 * r.rate).toFixed(1) + "%" : "n/a"; }
+function ci(r) { return r && r.rate != null ? `95% CI ${(100 * r.ci95[0]).toFixed(1)}–${(100 * r.ci95[1]).toFixed(1)}% · ${r.k}/${r.n}` : ""; }
+async function loadBench() {
+  const out = $("#bench-out");
+  let rep;
+  try { rep = await api("/api/stress"); } catch (e) { out.innerHTML = `<p class="err">${esc(e.message)} — run: python -m tracecart.eval.stress</p>`; return; }
+  const R = rep.results, v1 = R["TraceCart v1 (before tonight)"], v2 = R["TraceCart v2 (ClockSync + session-close)"], nb = R["Timestamp window 10 s"];
+  const kpi = (l, a, b, sub) => `<div class="card kpi"><div class="l">${l}</div><div><span class="from">${a}</span><span class="v">${b}</span></div><div class="mono muted">${sub}</div></div>`;
+  let h = `<h2>Stress benchmark <span class="sim">SIMULATED</span></h2>
+    <p class="sub">${rep.n_sessions.toLocaleString()} simulated store visits · ${rep.n_items.toLocaleString()} items · seed ${rep.seed} ·
+     every system scores the <b>same</b> sessions. Reproduce: <span class="mono">python -m tracecart.eval.stress --sessions ${rep.n_sessions} --seed ${rep.seed}</span></p>
+    <div class="kpis">
+      ${kpi("Honest shoppers wrongly stopped", pct(v1.honest_shoppers_stopped), pct(v2.honest_shoppers_stopped), ci(v2.honest_shoppers_stopped))}
+      ${kpi("Unscanned items flagged", pct(v1.unscanned_items_flagged), pct(v2.unscanned_items_flagged), ci(v2.unscanned_items_flagged))}
+      ${kpi("Barcode swaps flagged (vs 10 s window)", pct(nb.barcode_swaps_flagged), pct(v2.barcode_swaps_flagged), ci(v2.barcode_swaps_flagged))}
+      ${kpi("Abstain (no alert, unclear video)", pct(v1.abstain_rate), pct(v2.abstain_rate), ci(v2.abstain_rate))}
+    </div>
+    <h3>Honest shoppers wrongly stopped vs phone clock skew (${rep.skew_sweep.n_sessions_per_point} sessions per point)</h3>
+    ${sweepChart(rep.skew_sweep)}
+    <div class="legend">${Object.entries(SYS_STYLE).map(([n, [c, d]]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join("")}</div>
+    <h3 style="margin-top:26px">All systems, same ${rep.n_sessions.toLocaleString()} sessions</h3>
+    <table><thead><tr><th>System</th><th>Honest shoppers stopped</th><th>Unscanned items flagged</th><th>Barcode swaps flagged</th><th>Abstain</th><th>Loss value flagged</th></tr></thead><tbody>`;
+  Object.entries(R).forEach(([n, r]) => {
+    h += `<tr><td><b>${esc(n)}</b></td><td>${pct(r.honest_shoppers_stopped)}<div class="mono muted">${ci(r.honest_shoppers_stopped)}</div></td>
+      <td>${pct(r.unscanned_items_flagged)}</td><td>${pct(r.barcode_swaps_flagged)}</td><td>${pct(r.abstain_rate)}</td>
+      <td class="mono">₹${Math.round(r.loss_value_flagged_inr).toLocaleString("en-IN")} / ₹${Math.round(r.loss_value_total_inr).toLocaleString("en-IN")}</td></tr>`;
+  });
+  h += `</tbody></table>
+    <details style="margin-top:18px"><summary>Simulation assumptions (stated, not hidden)</summary><ul>${Object.entries(rep.assumptions).map(([k, v]) => `<li><b>${esc(k)}</b>: ${esc(v)}</li>`).join("")}</ul></details>`;
+  out.innerHTML = h;
+}
+function sweepChart(sw) {
+  const W = 1000, H = 330, L = 56, R = 20, T = 14, B = 46;
+  const xs = sw.skews_s, n = xs.length;
+  const x = i => L + i / (n - 1) * (W - L - R), y = v => T + (1 - v) * (H - T - B);
+  let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Honest shoppers stopped versus clock skew">`;
+  [0, .25, .5, .75, 1].forEach(v => g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#eee8de"/><text x="${L - 8}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="#8a8276">${v * 100}%</text>`);
+  xs.forEach((s, i) => g += `<text x="${x(i)}" y="${H - B + 18}" font-size="11" text-anchor="middle" fill="#4a443c">${s === 19800 ? "5.5 h" : s >= 3600 ? s / 3600 + " h" : s >= 120 ? s / 60 + " min" : s + " s"}</text>`);
+  g += `<text x="${(L + W) / 2}" y="${H - 6}" font-size="12" text-anchor="middle" fill="#8a8276">customer phone clock skew (ordinal scale)</text>`;
+  Object.entries(sw.systems).forEach(([name, d]) => {
+    const [c, dash] = SYS_STYLE[name] || ["#333", ""];
+    const pts = d.honest_stopped.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+    const w = name.startsWith("TraceCart v2") ? 4 : 2;
+    g += `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="${w}" stroke-dasharray="${dash}" stroke-linejoin="round"/>`;
+    d.honest_stopped.forEach((v, i) => g += `<circle cx="${x(i)}" cy="${y(v)}" r="${w === 4 ? 4 : 2.5}" fill="${c}"><title>${esc(name)} @ ${xs[i]} s: ${(100 * v).toFixed(1)}% honest stopped, ${(100 * d.dishonest_caught[i]).toFixed(1)}% dishonest caught</title></circle>`);
+  });
+  return g + "</svg>";
+}
+</script>
+</body>
+</html>

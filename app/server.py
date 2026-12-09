@@ -30,6 +30,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR / "src"))
 
 from tracecart.config import Config
+from app.live import (
+    EXTRA_CATALOG,
+    EXTRA_SCENARIOS,
+    SKU_CLASS,
+    lab_run,
+    load_stress_report,
+    run_live,
+)
 from tracecart.eval.metrics import score
 from tracecart.pipeline import run, run_scenario
 from tracecart.schema import (
@@ -116,6 +124,7 @@ ACTIVE_CONFIG.sku_to_class = {
     "SKU-WATER-500ML": "bottle",
     "SKU-YOGURT-CUP": "cup",
 }
+ACTIVE_CONFIG.sku_to_class.update(SKU_CLASS)
 
 # Mount static files
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -397,6 +406,9 @@ def get_scenario_events(scenario_id: str, t_base: Optional[float] = None):
             "ground_truth": [{"v_id": "V-TRK-88862", "true_state": "MATCHED", "scanned": True, "adequate": True}],
         }
 
+    elif scenario_id in EXTRA_SCENARIOS:
+        return EXTRA_SCENARIOS[scenario_id](t_base)
+
     else:
         return get_scenario_events("S01", t_base)
 
@@ -406,7 +418,16 @@ def get_scenario_events(scenario_id: str, t_base: Optional[float] = None):
 
 @app.get("/")
 def get_index():
-    """Serve the Command Center Web UI."""
+    """Serve the live finals console (every number computed by the engine)."""
+    live_file = STATIC_DIR / "console.html"
+    if live_file.exists():
+        return FileResponse(str(live_file))
+    return get_legacy_index()
+
+
+@app.get("/legacy")
+def get_legacy_index():
+    """Serve the earlier Stitch command-center UI (video upload lives here)."""
     index_file = STATIC_DIR / "index.html"
     if index_file.exists():
         return FileResponse(str(index_file))
@@ -538,7 +559,7 @@ def list_scenarios():
             "difficulty": "EDGE_CASE",
             "description": "Severe occlusion and blur; system safely abstains without false alarm.",
         },
-    ]
+    ] + [dict(e, zone="AISLE_04", item="basket") for e in EXTRA_CATALOG]
 
 
 class RunRequest(BaseModel):
@@ -555,7 +576,7 @@ def run_scenario_endpoint(req: Optional[RunRequest] = None, scenario_id: Optiona
     visuals, feed, meta = get_scenario_events(sc_id)
 
     start_time = time.perf_counter()
-    decisions: List[Decision] = run(visuals, feed, ACTIVE_CONFIG)
+    decisions: List[Decision] = run(visuals, feed, ACTIVE_CONFIG, session_close=meta.get("session_close"))
     elapsed_ms = (time.perf_counter() - start_time) * 1000
 
     results = []
@@ -618,7 +639,7 @@ def get_evaluation():
     """
     from tracecart.eval.metrics import score, upper_bound_zero_failures, wilson_ci
 
-    scenario_ids = ["S01", "S02", "S03", "S04", "S08"]
+    scenario_ids = ["S01", "S02", "S03", "S04", "S08", "S09", "S10", "S11", "S12"]
 
     all_decisions: List[Decision] = []
     all_ground_truth: List[dict] = []
@@ -627,7 +648,7 @@ def get_evaluation():
     for sc_id in scenario_ids:
         visuals, feed, meta = get_scenario_events(sc_id)
         t0 = time.perf_counter()
-        decs = run(visuals, feed, ACTIVE_CONFIG)
+        decs = run(visuals, feed, ACTIVE_CONFIG, session_close=meta.get("session_close"))
         latencies_ms.append((time.perf_counter() - t0) * 1000)
         all_decisions.extend(decs)
         # Normalise the scenario ground truth into the scorer's expected shape.
@@ -756,7 +777,7 @@ def get_evaluation():
                 "parameter": "Zero Biometrics Audit",
                 "target": "No PII / No Face / No Re-ID",
                 "measured": "100% Geometry & Class Only",
-                "status": "CERTIFIED",
+                "status": "BY DESIGN (no face or person-identity features)",
             },
         ],
     }
@@ -1054,3 +1075,38 @@ async def v1_list_scenarios():
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="127.0.0.1", port=8000)
+
+# ── Live finals console API (app/live.py) ────────────────────────────────────
+
+
+@app.get("/api/live/{scenario_id}")
+def live_scenario(scenario_id: str):
+    """Run a scenario through v2 (current) and v1 (pre-ClockSync) side by side."""
+    sc_id = _safe_scenario_id(scenario_id)
+    visuals, feed, meta = get_scenario_events(sc_id)
+    out = run_live(visuals, feed, ACTIVE_CONFIG, meta.get("session_close"))
+    out["scenario"] = sc_id
+    out["metadata"] = {k: v for k, v in meta.items() if k != "session_close"}
+    return out
+
+
+class LabRequest(BaseModel):
+    skew_s: float = Field(0.0, ge=-21600.0, le=21600.0)
+    n_items: int = Field(4, ge=1, le=8)
+    unscanned: List[int] = Field(default_factory=list, max_length=8)
+    swap: Optional[int] = Field(None, ge=0, le=7)
+
+
+@app.post("/api/lab")
+def clock_lab(req: LabRequest):
+    """Clock-Skew Lab: build a basket on a skewed phone clock and reconcile it live."""
+    return lab_run(ACTIVE_CONFIG, req.skew_s, req.n_items, req.unscanned, req.swap)
+
+
+@app.get("/api/stress")
+def stress_report():
+    """Stored stress-benchmark report (regenerate: python -m tracecart.eval.stress)."""
+    rep = load_stress_report(BASE_DIR)
+    if rep is None:
+        raise HTTPException(status_code=404, detail="Run: python -m tracecart.eval.stress")
+    return rep

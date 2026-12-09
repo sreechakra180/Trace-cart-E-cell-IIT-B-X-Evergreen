@@ -37,6 +37,7 @@ class Config:
     delta_amb: float = 0.10
     w_norm: float = 10.0
     zone_strict: bool = False
+    assign_unmatched_option: bool = True  # Hungarian may leave an item unmatched
 
     # Policy/timing
     grace_s: float = 20.0
@@ -45,6 +46,17 @@ class Config:
     min_track_frames: int = 8
     confidence_min: float = 0.25
     fps_assumed: float = 30.0
+
+    # ClockSync: phone-vs-camera clock skew estimation (see clocksync.py)
+    clock_sync_enabled: bool = True
+    clock_search_s: float = 21600.0   # +/- 6 h: covers timezone-naive phones
+    clock_tol_s: float = 3.0          # residual allowed for a supporting pair
+    clock_min_inliers: int = 2        # pairs that must agree before correcting
+    clock_min_offset_s: float = 3.0   # smaller shifts are left to the matcher
+    clock_class_min: float = 0.2      # class prob for a scan to vote
+
+    # Session-close reconciliation (policy._session_close_reconcile)
+    session_reconcile_enabled: bool = True
 
     # Classes
     eligible_classes: List[str] = field(default_factory=lambda: [

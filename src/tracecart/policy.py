@@ -70,6 +70,8 @@ def evaluate(
     feed: List,
     cfg: Config,
     previous_decisions: Optional[Dict[str, Decision]] = None,
+    clock=None,
+    session_close: Optional[float] = None,
 ) -> List[Decision]:
     """Run the full decision pipeline for a session.
 
@@ -78,6 +80,9 @@ def evaluate(
         feed: list of TransactionScanEvent objects for the session
         cfg: configuration
         previous_decisions: existing decisions keyed by v_id, for revision logic
+        clock: optional ClockEstimate for this session (feed already corrected)
+        session_close: optional server-clock time the session closed (checkout);
+            advances the watermark exactly like a heartbeat would
 
     Returns list of Decision objects (one per visual event).
     """
@@ -98,6 +103,8 @@ def evaluate(
 
     # Feed watermark (max t_ingest over feed events)
     feed_ingests = [getattr(e, "t_ingest", None) for e in feed if getattr(e, "t_ingest", None) is not None]
+    if session_close is not None:
+        feed_ingests.append(session_close)
     if feed_ingests:
         watermark = max(feed_ingests)
     else:
@@ -324,7 +331,117 @@ def evaluate(
         )
         decisions.append(decision)
 
+    if cfg.session_reconcile_enabled:
+        decisions = _session_close_reconcile(decisions, feed, visuals, cfg)
+
+    if clock is not None:
+        decisions = [_apply_clock(d, clock) for d in decisions]
+
     return decisions
+
+
+def _session_close_reconcile(decisions: List[Decision], feed: List, visuals: List, cfg: Config) -> List[Decision]:
+    """Second pass at session close: did the basket get paid for?
+
+    The time window answers "was this scanned *near* the pick?". What the
+    store actually cares about is "was this item paid for in this visit?".
+    Before any REVIEW leaves the engine, every scan line that no item claimed
+    is offered to the unmatched items, nearest in time first, if the scanned
+    SKU is visually compatible with the item's class. A compatible leftover
+    scan means the item was paid for — late, not stolen — so no REVIEW.
+    """
+    used = {d.association.get("selected_s_id") for d in decisions if d.association.get("selected_s_id")}
+    leftovers = [
+        s for s in feed
+        if s.s_id not in used
+        and getattr(s.txn_status, "value", s.txn_status) != "voided"
+        and not any("duplicate" in str(f).lower() for f in s.quality_flags)
+    ]
+    by_vid = {v.v_id: v for v in visuals}
+    open_ds = [d for d in decisions if d.rule_id in ("R20", "R22")]
+    open_ds.sort(key=lambda d: d.visual.get("t_ref") or 0.0)
+    for d in open_ds:
+        v = by_vid.get(d.unit.get("v_id"))
+        if v is None:
+            continue
+        best, best_dt = None, None
+        for s in leftovers:
+            if not s.sku or s.sku not in cfg.sku_to_class or not v.cls_votes:
+                continue  # an unverifiable SKU cannot clear an item
+            if v.cls_votes.get(cfg.sku_to_class[s.sku], 0.0) < cfg.clock_class_min:
+                continue
+            dt = abs((s.t_scan if s.t_scan is not None else s.t_ingest) - v.t_ref)
+            if best is None or dt < best_dt:
+                best, best_dt = s, dt
+        if best is None:
+            if d.rule_id == "R22":
+                _maybe_count_deficit(d, v, cfg)
+            continue
+        leftovers.remove(best)
+        d.state = DecisionState.MATCHED
+        d.rule_id = "R14"
+        d.reason_codes = [ReasonCode.SESSION_RECONCILED]
+        d.association = {"selected_s_id": best.s_id, "best_cost": None, "margin": None}
+        d.recommended_action = ACTION_MATCHED
+        d.warnings.append(f"reconciled_at_session_close(scan {best.s_id}, |dt|={best_dt:.1f}s)")
+    return decisions
+
+
+ACTION_ABSTAIN_CLOCK = (
+    "No alert. The only compatible scan for this item is offset from the camera "
+    "clock by {offset:+.1f} s and no other item in the basket confirms that offset, "
+    "so the phone clock cannot be trusted for this decision. "
+    "Do not intervene; log for device-clock diagnostics."
+)
+
+
+def _apply_clock(d: Decision, clock) -> Decision:
+    """Attach the session clock estimate to a decision; never accuse on a suspect clock."""
+    d.timing["clock_offset_s"] = round(float(clock.offset_s), 3)
+    d.timing["clock_inliers"] = float(clock.inliers)
+    support_v = {v for v, _ in clock.support}
+    v_id = d.unit.get("v_id")
+    if clock.applied:
+        d.warnings.append(
+            f"clock_skew_corrected(offset={clock.offset_s:+.2f}s, "
+            f"support={clock.inliers}/{clock.n_visual} items)"
+        )
+        if d.state == DecisionState.MATCHED and v_id in support_v:
+            d.reason_codes.append(ReasonCode.CLOCK_SKEW_CORRECTED)
+    elif clock.suspected and v_id in support_v and d.state == DecisionState.REVIEW:
+        d.state = DecisionState.ABSTAIN
+        d.rule_id = "R23"
+        d.reason_codes = [ReasonCode.CLOCK_SKEW_SUSPECTED]
+        d.recommended_action = ACTION_ABSTAIN_CLOCK.format(offset=clock.offset_s)
+        d.warnings.append(f"clock_skew_suspected(offset={clock.offset_s:+.2f}s, support=1)")
+    return d
+
+
+ACTION_REVIEW_DEFICIT = (
+    "At session close this basket has more items of this kind than compatible "
+    "scan lines. Which line is missing is ambiguous, so the recommended step is "
+    "a gentle basket check at exit, not an item-level challenge. "
+    "This does not establish intent."
+)
+
+
+def _maybe_count_deficit(d: Decision, v, cfg: Config) -> None:
+    """R24: near-miss item whose only candidates were claimed by other items.
+
+    Every compatible scan in the session is already explained by another
+    item, so the basket is short by at least one line. Raise REVIEW only if
+    the evidence gate passed and the feed watermark is past the grace period.
+    """
+    eq = d.evidence_quality
+    if eq is None or not eq.pass_:
+        return
+    wm = d.timing.get("watermark")
+    if wm is None or wm < v.t_ref + cfg.grace_s:
+        return
+    d.state = DecisionState.REVIEW
+    d.rule_id = "R24"
+    d.reason_codes = [ReasonCode.BASKET_COUNT_DEFICIT, ReasonCode.EVIDENCE_QUALITY_OK]
+    d.recommended_action = ACTION_REVIEW_DEFICIT
 
 
 # ── Internal helpers ───────────────────────────────────────────────────────
@@ -512,5 +629,9 @@ def cfg_hash(cfg: Config) -> str:
         "luma_max": cfg.luma_max,
         "blur_var_min": cfg.blur_var_min,
         "sku_to_class": cfg.sku_to_class,
+        "clock_sync": [cfg.clock_sync_enabled, cfg.clock_search_s, cfg.clock_tol_s,
+                       cfg.clock_min_inliers, cfg.clock_min_offset_s, cfg.clock_class_min],
+        "session_reconcile": cfg.session_reconcile_enabled,
+        "assign_unmatched_option": cfg.assign_unmatched_option,
     }, sort_keys=True)
     return "sha256:" + hashlib.sha256(data.encode()).hexdigest()[:16]

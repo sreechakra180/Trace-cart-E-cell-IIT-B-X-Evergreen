@@ -1,0 +1,185 @@
+# TraceCart: National Finals Briefing
+
+Read this once tonight and once in the morning. Everything here was checked against the code and the benchmark run on 9 Dec 2026.
+
+---
+
+## 1. TraceCart in 30 seconds (say this first)
+
+> "In Mobile Scan & Go, the shopper scans items with their own phone and walks out. The store has two records of the visit: **the camera** sees items going into the basket, and **the phone** sends a list of scanned barcodes. Loss happens in the gap between the two lists.
+> TraceCart reconciles the two lists, item by item. For every item it gives one of three answers:
+> - **MATCHED**: paid.
+> - **REVIEW**: a clear, explainable mismatch, so a staff member checks gently.
+> - **ABSTAIN**: the video is too poor to be sure, so we stay quiet.
+>
+> We built it around one rule: **never accuse an honest shopper because of a technical glitch.**"
+
+## 2. The problem nobody else will mention: the phone clock
+
+This is your attention-grabber. Explain it slowly.
+
+- The **pick time** comes from the store camera, whose clock is synced to the store server.
+- The **scan time** comes from the **customer's phone**. Its clock is not under the store's control.
+- Every simple matcher asks one question: "was there a scan within N seconds of the pick?" That quietly assumes both clocks agree.
+- Sometimes they don't:
+  - A phone with automatic time turned off drifts by seconds or minutes.
+  - An app that logs **local time without a timezone** gets read as UTC. In India that is an offset of exactly **5 h 30 min** (19,800 s).
+  - Phones in in-store dead zones queue scans and upload them later.
+- If the phone is just **15 seconds** off, every item looks unscanned, and the honest shopper is stopped as a thief. It looks like a vision error, but it's a clock error. It is per-phone, so store-level dashboards average it away. Nobody sees it.
+
+**We found this bug in our own first version.** That is a strong line: "We were about to ship the same flaw."
+
+### Our fix: ClockSync (`src/tracecart/clocksync.py`)
+
+> "Clocks can be wrong, but the **rhythm of a basket** cannot. If items go into the basket at 10 s, 24 s and 41 s on the camera, and the phone says 1,010 s, 1,025 s and 1,041 s, then one single shift explains all three. We find that shift by voting: every plausible (item, scan) pair votes for an offset, and the offset with the most agreeing items wins (a 1-D Hough transform / RANSAC). Then we match on the corrected clock."
+
+Safety rules (judges will ask):
+1. We correct only if **at least 2 items agree** and the shift explains **more items than doing nothing**.
+2. Only **visually compatible** pairs can vote. A banana scan cannot vote for a bottle.
+3. If only one pair suggests a big shift, we don't correct and we **don't accuse** (rule R23, ABSTAIN, logged for diagnostics).
+4. The estimated offset and how many items agreed are written into **every evidence packet**, so an auditor can check it.
+5. It needs no calibration and no hardware. It is pure software, about 1.5 ms per basket.
+
+### Second fix tonight: session-close reconciliation (rules R14 / R24)
+
+A time window answers "was it scanned **near** the pick?" The store cares whether it was **paid for**. At checkout, any scan line no item has claimed is offered to unmatched items, if the product type is compatible.
+- A yogurt scanned 35 s late at the end of the aisle is paid, so **MATCHED (R14)**.
+- If the basket has more items of a kind than scan lines, it is short by at least one line. We can't tell which item is missing, so we recommend a **gentle basket check at exit, not an item accusation (R24)**.
+
+### Third fix tonight: "no match" is a valid answer in the matcher
+
+The Hungarian algorithm was being forced to give every item *some* scan when it could. Sometimes that pushed an honest item onto a neighbour's scan of a **different product**, which looked like a barcode swap. Now each item has a private "leave unmatched" option at the acceptance threshold, so a real pair is chosen only when it is genuinely better than no pair. This is a standard gated-assignment trick (dummy columns). Fake swap flags on honest baskets dropped 4×.
+
+## 3. The numbers to memorise
+
+Stress benchmark: **3,000 simulated store visits, 11,492 items**, seed 7. Every system is scored on the **same** sessions. **This is SIMULATED; always say so.**
+
+| | TraceCart v1 (before) | **TraceCart v2 (now)** |
+|---|---|---|
+| Honest shoppers wrongly stopped | 24.4% | **0.7%** (95% CI 0.5–1.2%) |
+| Unscanned items flagged | 81.7% | **86.0%** |
+| Unscanned items flagged *when the video was clear* | 91.2% | **96.0%** |
+| Barcode swaps flagged | 72.0% | **70.2%** (a 10 s timestamp window: 12.4%) |
+| Abstain (stay quiet, unclear video) | 9.6% | **4.4%** |
+| Engine time per basket | | **about 1.5 ms** on a laptop CPU |
+
+One-liners:
+- "Under the clock conditions we simulated, the old engine stopped **1 in 4** honest shoppers. TraceCart v2 stops **about 1 in 140**, while catching **more** theft, not less."
+- "Every timestamp matcher hits **100%** honest shoppers stopped once the phone is 20 s off. Ours stays at **about 0–3%** all the way to a 5.5-hour timezone bug." (Show the chart in the Benchmark tab.)
+- "We also tried the obvious fix, using server arrival time instead of phone time. Network delays make that worse: about 40% of honest shoppers stopped in our simulation."
+
+Honest caveat: say it before they ask.
+> "The clock-skew mix in our simulation is an assumption. We list every assumption on screen. That's why we also show the sweep at fixed skews. And because every packet records the estimated offset, a pilot store would **measure the real skew distribution for free** in week one."
+
+## 4. Demo script (about 4 minutes)
+
+Before going on stage (needs no internet):
+```
+cd "D:\all projects\ecell x iit b"
+python -m uvicorn app.server:app --host 127.0.0.1 --port 8000
+```
+Open **http://localhost:8000**. Keep a phone video of the demo as a backup.
+
+1. **Scenarios tab, S01 (clean)**: "Camera saw the almond milk, phone scanned it 0.3 s later: MATCHED." 15 s.
+2. **S02 (unscanned)**: "Item into the bag, no scan, grace period over: REVIEW. Read the action text: it says *this does not establish intent*. We never call it theft." 20 s.
+3. **S08 (dark, crowded, blurry)**: "Same situation, but the video is bad, so we **ABSTAIN**. No alert. This is how we avoid false accusations." 20 s.
+4. **S09 (the hero)**: "An honest shopper scanned all 4 items, but their phone clock is 47 s slow. Left box: a timestamp matcher, our own v1, flags **4 out of 4 honest items**. It even calls one a barcode swap. Right box: ClockSync finds the phone is 46 s behind, agreed by 4 of 4 items, and **all 4 are MATCHED**. Look at the timeline: the hollow dots are where the phone wrote the scans, the black dots are after correction." 60 s.
+5. **S12 (timezone bug)**: "Here the app logged Indian time as UTC: 5.5 hours off. ClockSync corrects it, and the one item that really wasn't scanned is **still flagged**. Correcting the clock never hides theft." 30 s.
+6. **Clock-Skew Lab tab**: give the judges the slider. "Drag it anywhere." Click "+5.5 h", then click an item until it says "not scanned". 45 s.
+7. **Benchmark tab**: point at the chart: grey lines shoot to 100%, our green line stays flat at the bottom. Read the 24.4% → 1.2% headline. 30 s.
+8. Click any row to open its **evidence packet** (config hash, cost terms, clock offset). "Every decision is auditable." 15 s.
+
+Use the words: *verification*, *mismatch*, *unpaid item*. **Never say *thief*, *caught* or *shoplifter* about a person.**
+
+## 5. What is built (honest status)
+
+| Part | Status |
+|---|---|
+| Reconciliation engine: cost model (time, zone, product class, quantity), Hungarian one-to-one matching, ambiguity margins | **Real, tested** |
+| Decision policy: MATCHED / REVIEW / ABSTAIN / INFO with rule IDs (R01–R40, plus R14, R23, R24 added tonight) | **Real, tested** |
+| Evidence quality gate (light, blur, crowding, track continuity) | **Real, tested** |
+| Sealed evidence packets (SHA-256 config hash) | **Real** |
+| **ClockSync** (phone clock skew) | **Real, new tonight, tested** |
+| Matcher "leave unmatched" option (no forced cross-product pairs) | **Real, new tonight, tested** |
+| **Session-close reconciliation + basket count deficit** | **Real, new tonight, tested** |
+| **Stress benchmark (3,000 sessions, 6 systems)** | **Real code, SIMULATED data** |
+| **Live console** (`/`): Scenarios, Clock-Skew Lab, Benchmark | **New tonight; every number comes from the engine** |
+| Computer vision front end | **Prototype.** OpenCV MOG2 background subtraction plus centroid tracking (YOLOv8 code path exists, but `ultralytics` is not installed). The "REAL01/REAL03" clips are **rendered test clips, not store footage.** |
+| Video upload (`/legacy`) | Runs real OpenCV on your clip, but the **scan line is synthetic**, so it always matches |
+| Tests | **46 passing** (`python -m pytest tests -q`) |
+
+### Landmines: do not say or show these
+- **Don't present the `/legacy` dashboard scenario panels.** They were a design mock-up with invented text ("cart load-cells", "depth cloud", rule "R08" which doesn't exist). I added a warning banner to that page, and `/` now opens the live console.
+- **Don't claim** "<0.15% false interventions", "certified", "production", "deployed" or "real store data".
+- **Don't call** the naive window "Everseen's method". Say "a timestamp-window matcher".
+- If asked about the vision model: "Our CV front end is a lightweight prototype. **Our contribution is the decision layer that sits on top of any detector**, including Everseen's own." This is your strongest positioning: Everseen already has world-class vision. You built what decides **what to do** with vision plus scans, safely.
+
+## 6. Judge questions and answers
+
+**Q: Is this real data?**
+A: The engine, the tests and the decision logic are real. The 3,000-session benchmark is simulated, with every assumption listed on screen. The point is a fair, controlled comparison: all six systems score the same sessions. The next step is a pilot store; ClockSync logs the real clock-skew distribution from day one.
+
+**Q: Phones sync time automatically. Is clock skew real?**
+A: Most phones are fine: in our simulation we assume 72% of phones have essentially no skew. The damage comes from the minority: auto-time turned off, apps that log local time without a timezone, and offline scan queues. When that minority hits a timestamp matcher, it's 100% failure for that shopper. Also, we don't need to know the cause; we measure the offset from the basket itself.
+
+**Q: Why not just use the server receive time?**
+A: We tested it. Store Wi-Fi and mobile dead zones delay uploads by seconds to minutes. In our simulation, server-time matching stopped about 40% of honest shoppers. ClockSync uses the phone's own timeline, which keeps the scan order and spacing intact, and only removes the constant offset.
+
+**Q: Can a thief abuse ClockSync by changing their phone clock?**
+A: Shifting the clock moves all scans together; it can't create a scan. Every item still needs its own scan line (one-to-one Hungarian matching), and a visually compatible product. Extra items beyond the scan count trigger R24 (basket count deficit). The worst a clock trick achieves is an ABSTAIN on a single-item basket with an unrecognised SKU, and that is logged.
+
+**Q: Why ABSTAIN instead of flagging everything suspicious?**
+A: Because a false accusation costs a customer, and possibly a lawsuit. Losing one unpaid item costs its shelf price. We would rather miss a low-quality case than wrongly stop an honest family. On items with clear video we still flag 96% of unscanned items.
+
+**Q: What does REVIEW actually trigger?**
+A: A gentle verification: a staff member checks the basket or asks the shopper to rescan. The message text is fixed and non-accusatory, and ends with "This does not establish intent."
+
+**Q: How do you match multiple items with multiple scans?**
+A: A cost matrix over time difference, zone, product-class agreement and quantity. The Hungarian algorithm gives the best one-to-one assignment, so one scan can never "pay" for two items. If the best and second-best pairing are too close (ambiguity margin), we abstain (R11).
+
+**Q: How do you detect barcode swaps?**
+A: The camera's object class (for example "apple") is compared with the scanned SKU's class (for example banana). A confident contradiction gives REVIEW (R12). It is class-level, not exact product, which is a known limitation: a cheap and an expensive bottle look alike.
+
+**Q: Privacy?**
+A: No faces, no person re-identification, no biometrics. We use item boxes, zones and timestamps only.
+
+**Q: Latency and scale?**
+A: About 1.5 ms per basket in Python on a laptop CPU. Each session is independent, so it scales horizontally.
+
+**Q: What would deployment need?**
+A: A camera-to-store-server time sync (standard NTP), the Scan & Go app's scan stream, and a detector (ours or Everseen's). ClockSync handles the phone clock without any change to the app.
+
+**Q: What is the weakest part of your project?**
+A: (Say this honestly; judges respect it.) Our vision front end is a prototype and our benchmark is simulated. The decision layer is solid and tested. The next milestone is real store video with a real scan log.
+
+**Q: What's the novelty versus existing self-checkout AI?**
+A: Three things:
+1. Three-state decisions with ABSTAIN as a first-class answer.
+2. ClockSync: nobody models that the scan clock belongs to the customer.
+3. Session-close reconciliation, which asks "was it paid?" instead of "was it scanned within N seconds?". Each decision ships with an auditable evidence packet.
+
+## 7. What a winning team looks like, and how you match it
+
+Winning teams usually have:
+1. **A sharp, specific problem**: yours is the honest shopper falsely flagged in Scan & Go.
+2. **One insight others missed**: the scan clock belongs to the customer (ClockSync).
+3. **A live demo judges can touch**: the Clock-Skew Lab slider.
+4. **Honest numbers with error bars**: Wilson CIs, a SIMULATED label, a stated-assumptions panel.
+5. **A deployment story that fits the sponsor**: "a safety layer on top of Everseen's vision."
+6. **Calm answers to "what's weak?"**
+
+## 8. If you get more time later (roadmap)
+1. Run a YOLOv8 or Everseen detector on real store video and log real scan streams (pilot).
+2. Measure the real phone clock-skew distribution per store (already logged per session).
+3. Product-level (not class-level) evidence: shelf-position priors and package-size cues for expensive look-alikes.
+4. Learn the cost weights from pilot data, keeping the 3-state safety rules fixed.
+5. Online / streaming mode: revise decisions as late scans arrive (the rule hooks exist).
+
+## 9. Commands
+
+```
+python -m pytest tests -q                                   # 46 tests
+python -m tracecart.eval.stress --sessions 3000 --seed 7    # regenerate benchmark (~45 s)
+python -m uvicorn app.server:app --host 127.0.0.1 --port 8000
+```
+Files: `reports/STRESS_BENCHMARK.md`, `reports/clock_skew_sweep.png` (slide-ready chart), `reports/stress_benchmark.json`.

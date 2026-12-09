@@ -71,9 +71,25 @@ def assign(
             if link.gate_pass:
                 cost_matrix[i][j] = link.cost
 
-    # Hungarian assignment
-    if n_v > 0 and n_s > 0:
+    # Hungarian assignment with an explicit "leave unmatched" option per visual.
+    # Without it, a rectangular Hungarian maximises the number of pairs first,
+    # which can force an honest item onto a neighbour's scan of a different
+    # product (a fake barcode-swap REVIEW) just to avoid an unmatched row.
+    # Each visual i gets a private dummy column costing tau_match + eps: a real
+    # pair is chosen only when it is genuinely cheaper than "no match".
+    if n_v > 0 and n_s > 0 and not cfg.assign_unmatched_option:
         row_ind, col_ind = linear_sum_assignment(cost_matrix)
+    elif n_v > 0 and n_s > 0:
+        unmatched_cost = cfg.tau_match + 1e-6
+        augmented = []
+        for i in range(n_v):
+            row = [c if c <= cfg.tau_match else BIG for c in cost_matrix[i]]
+            row += [unmatched_cost if k == i else BIG for k in range(n_v)]
+            augmented.append(row)
+        rows, cols = linear_sum_assignment(augmented)
+        pairs = [(i, j) for i, j in zip(rows, cols) if j < n_s]
+        row_ind = [i for i, _ in pairs]
+        col_ind = [j for _, j in pairs]
     else:
         row_ind, col_ind = [], []
 

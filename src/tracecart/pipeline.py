@@ -35,12 +35,19 @@ def run(
     visuals: List[VisualTransferEvent],
     feed: List[TransactionScanEvent],
     cfg: Config,
+    session_close: Optional[Dict[str, float]] = None,
 ) -> List[Decision]:
     """Run the full reconciliation pipeline on typed events.
 
-    Pure function, deterministic. Groups events by session_id and applies
-    policy R01-R40 per session.
+    Pure function, deterministic. Groups events by session_id, estimates the
+    session's phone-vs-camera clock offset (ClockSync), and applies policy
+    R01-R40 per session.
+
+    session_close: optional {session_id: server-clock checkout time}. Acts as
+    a final heartbeat so items picked near the end of a visit can be decided.
     """
+    from .clocksync import apply_offset, estimate_offset
+
     # Group by session
     by_session: Dict[str, List[VisualTransferEvent]] = {}
     for v in visuals:
@@ -64,11 +71,17 @@ def run(
                 decisions.append(_orphan_scan_decision(s, cfg))
             continue
 
+        # ClockSync: put the phone's scan clock onto the camera clock
+        clock = estimate_offset(session_visuals, session_scans, cfg)
+        session_scans = apply_offset(session_scans, clock)
+
         # Run policy on this session
         session_decisions = evaluate(
             visuals=session_visuals,
             feed=session_scans,
             cfg=cfg,
+            clock=clock,
+            session_close=(session_close or {}).get(session_id),
         )
         decisions.extend(session_decisions)
 

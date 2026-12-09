@@ -51,6 +51,12 @@ class ReasonCode(str, Enum):
     EVIDENCE_QUALITY_OK = "evidence_quality_ok"
     FEED_HEALTHY = "feed_healthy"
     LATE_EVENT_REVISION = "late_event_revision"
+    # Clock
+    CLOCK_SKEW_CORRECTED = "clock_skew_corrected"
+    CLOCK_SKEW_SUSPECTED = "clock_skew_suspected"
+    # Session close
+    SESSION_RECONCILED = "session_reconciled"
+    BASKET_COUNT_DEFICIT = "basket_count_deficit"
 
 
 class EvidenceQuality(BaseModel):
