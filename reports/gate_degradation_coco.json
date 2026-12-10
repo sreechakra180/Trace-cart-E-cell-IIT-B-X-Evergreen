@@ -1,0 +1,125 @@
+{
+ "dataset": "COCO val2017 photos with grocery or bag objects, degraded in a controlled way",
+ "detector": "YOLOv8n (COCO-pretrained), CPU, imgsz 640, detections at the gate threshold",
+ "n_images": 500,
+ "seed": 11,
+ "det_conf_min": 0.45,
+ "thresholds": {
+  "luma_min": 40.0,
+  "luma_max": 220.0,
+  "blur_var_min": 50.0
+ },
+ "conditions": {
+  "clean": {
+   "label": "Original photo",
+   "luma_median": 110.4,
+   "sharpness_median": 1413.4,
+   "precision": {
+    "k": 532,
+    "n": 681,
+    "rate": 0.7812,
+    "ci95": [
+     0.7486,
+     0.8106
+    ]
+   },
+   "recall": {
+    "k": 532,
+    "n": 2104,
+    "rate": 0.2529,
+    "ci95": [
+     0.2347,
+     0.2719
+    ]
+   },
+   "detections": 681,
+   "conf_median": 0.706,
+   "passes_light_check": true,
+   "passes_sharpness_check": true
+  },
+  "dark": {
+   "label": "Darkened (light level 22)",
+   "luma_median": 21.5,
+   "sharpness_median": 63.1,
+   "precision": {
+    "k": 400,
+    "n": 500,
+    "rate": 0.8,
+    "ci95": [
+     0.7627,
+     0.8327
+    ]
+   },
+   "recall": {
+    "k": 400,
+    "n": 2104,
+    "rate": 0.1901,
+    "ci95": [
+     0.1739,
+     0.2074
+    ]
+   },
+   "detections": 500,
+   "conf_median": 0.695,
+   "passes_light_check": false,
+   "passes_sharpness_check": true
+  },
+  "glare": {
+   "label": "Over-exposed (light level 235)",
+   "luma_median": 234.5,
+   "sharpness_median": 28.8,
+   "precision": {
+    "k": 229,
+    "n": 303,
+    "rate": 0.7558,
+    "ci95": [
+     0.7044,
+     0.8008
+    ]
+   },
+   "recall": {
+    "k": 229,
+    "n": 2104,
+    "rate": 0.1088,
+    "ci95": [
+     0.0962,
+     0.1229
+    ]
+   },
+   "detections": 303,
+   "conf_median": 0.661,
+   "passes_light_check": false,
+   "passes_sharpness_check": false
+  },
+  "blurred": {
+   "label": "Blurred",
+   "luma_median": 110.4,
+   "sharpness_median": 2.5,
+   "precision": {
+    "k": 174,
+    "n": 255,
+    "rate": 0.6824,
+    "ci95": [
+     0.6229,
+     0.7364
+    ]
+   },
+   "recall": {
+    "k": 174,
+    "n": 2104,
+    "rate": 0.0827,
+    "ci95": [
+     0.0717,
+     0.0952
+    ]
+   },
+   "detections": 255,
+   "conf_median": 0.665,
+   "passes_light_check": true,
+   "passes_sharpness_check": false
+  }
+ },
+ "example_image": "/static/media/degrade_example.jpg",
+ "example_coco_id": 5600,
+ "caveat": "Synthetic degradation of real labelled photos. It shows how the detector behaves on the wrong side of each threshold; real low light and motion blur differ in detail."
+}

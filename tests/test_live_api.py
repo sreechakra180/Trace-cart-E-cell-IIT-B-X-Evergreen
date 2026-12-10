@@ -95,3 +95,52 @@ def test_real_footage_proof_is_served_and_gated():
     assert d["shots"] and d["frames"]
     for s in d["shots"]:
         assert s["gate_pass"] == (not s["gate_failed"])
+
+
+def _get_or_skip(path):
+    r = client.get(path)
+    if r.status_code == 404:
+        pytest.skip(f"{path}: report not generated on this machine")
+    assert r.status_code == 200
+    return r.json()
+
+
+def test_video_corpus_is_consistent():
+    c = _get_or_skip("/api/proof/corpus")
+    assert c["n_videos"] == len(c["videos"]) >= 1
+    assert c["shots"] == sum(v["shots"] for v in c["videos"])
+    assert 0 <= c["shots_pass"] <= c["shots"]
+    for v in c["videos"]:
+        assert client.get(v["detections"]).status_code == 200
+
+
+def test_gate_calibration_on_labelled_data():
+    c = _get_or_skip("/api/proof/calibration")
+    above, band = c["precision_above_gate"], c["precision_band_025_to_gate"]
+    assert above["n"] > 0 and band["n"] > 0
+    # The gate's confidence threshold must actually separate reliable detections.
+    assert above["rate"] > band["rate"]
+
+
+def test_multiseed_benchmark_is_stable():
+    m = _get_or_skip("/api/stress/multiseed")
+    ours = m["results"]["TraceCart v2 (ClockSync + session-close)"]["honest_shoppers_stopped"]
+    window = m["results"]["Timestamp window 10 s"]["honest_shoppers_stopped"]
+    # Even TraceCart's worst seed beats the time-window approach's best seed.
+    assert ours["seed_max"] < window["seed_min"]
+
+
+def test_degradation_test_shows_detector_loss_past_thresholds():
+    d = _get_or_skip("/api/proof/degradation")
+    c = d["conditions"]
+    assert c["clean"]["passes_light_check"] and c["clean"]["passes_sharpness_check"]
+    for bad in ("dark", "glare", "blurred"):
+        assert c[bad]["recall"]["rate"] < c["clean"]["recall"]["rate"]
+
+
+def test_merl_pick_detection_scored_on_test_split():
+    m = _get_or_skip("/api/proof/merl")
+    t = m["totals"]
+    assert t["tp"] + t["fn"] > 0 and 0 <= m["precision"] <= 1 and 0 <= m["recall"] <= 1
+    # Tuned on training subjects only; every scored video is from the test split (subjects 27-41).
+    assert all(27 <= int(v["video"].split("_")[0]) <= 41 for v in m["videos"])

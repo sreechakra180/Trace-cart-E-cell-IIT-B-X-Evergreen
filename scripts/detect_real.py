@@ -4,6 +4,7 @@ TraceCart's evidence-quality gate.
 Run with the isolated vision environment (ultralytics lives only there):
 
     .venv-vision/Scripts/python scripts/detect_real.py data/real/kadena_commissary.webm kadena
+    .venv-vision/Scripts/python scripts/detect_real.py <video> <name> --seconds 75 --width 640         --license "Public domain (CDC, via Wikimedia Commons)" --title "..." --page <url>
 
 Outputs
   app/static/media/<name>.mp4                 browser-playable H.264 copy (15 fps)
@@ -39,22 +40,24 @@ WIDTH_OUT = 960
 SECONDS = 60
 
 
-def transcode(src: Path, dst: Path) -> None:
+def transcode(src: Path, dst: Path, seconds: int = SECONDS, width: int = WIDTH_OUT) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([
-        "ffmpeg", "-v", "error", "-y", "-i", str(src), "-t", str(SECONDS),
-        "-vf", f"scale={WIDTH_OUT}:-2,fps={FPS_OUT}", "-c:v", "libx264", "-preset", "veryfast",
+        "ffmpeg", "-v", "error", "-y", "-i", str(src), "-t", str(seconds),
+        "-vf", f"scale={width}:-2,fps={FPS_OUT}", "-c:v", "libx264", "-preset", "veryfast",
         "-crf", "26", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", str(dst),
     ], check=True)
 
 
-def main(src: str, name: str) -> None:
+def main(src: str, name: str, seconds: int = SECONDS, width: int = WIDTH_OUT,
+         license: str = "Public domain (U.S. Marine Corps video, via Wikimedia Commons)",
+         title: str = "", page: str = "") -> None:
     from ultralytics import YOLO
 
     src_p = Path(src)
     media = ROOT / "app" / "static" / "media"
     mp4 = media / f"{name}.mp4"
-    transcode(src_p, mp4)
+    transcode(src_p, mp4, seconds, width)
 
     model = YOLO(str(ROOT / "data" / "models" / "yolov8n.pt"))
     cap = cv2.VideoCapture(str(mp4))
@@ -129,8 +132,11 @@ def main(src: str, name: str) -> None:
         })
 
     out = {
+        "name": name,
         "source": src_p.name,
-        "license": "Public domain (U.S. Marine Corps video, via Wikimedia Commons)",
+        "title": title or src_p.stem,
+        "page": page,
+        "license": license,
         "detector": "YOLOv8n (COCO) + ByteTrack, CPU",
         "fps": FPS_OUT, "width": W, "height": H,
         "processing_s": round(elapsed, 2),
@@ -150,4 +156,15 @@ def main(src: str, name: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("src")
+    ap.add_argument("name")
+    ap.add_argument("--seconds", type=int, default=SECONDS)
+    ap.add_argument("--width", type=int, default=WIDTH_OUT)
+    ap.add_argument("--license", default="Public domain (U.S. Marine Corps video, via Wikimedia Commons)")
+    ap.add_argument("--title", default="")
+    ap.add_argument("--page", default="")
+    a = ap.parse_args()
+    main(a.src, a.name, a.seconds, a.width, a.license, a.title, a.page)

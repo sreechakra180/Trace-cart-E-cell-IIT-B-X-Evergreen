@@ -158,7 +158,7 @@ pip install -r requirements-core.txt
 
 ## 5. Verification & Testing
 
-TraceCart includes 49 automated tests covering:
+TraceCart includes 54 automated tests covering:
 - Clean barcode-visual pairings (`MATCHED`)
 - Unscanned item detection (`REVIEW`)
 - Low-confidence or degraded visual evidence (`ABSTAIN`)
@@ -201,6 +201,35 @@ Key Endpoints:
 - `GET /api/stress`: Stored stress-benchmark report.
 - `GET /api/proof/rig?scanned=true|false`: runs OpenCV detection, tracking, zone transfer extraction, per-pixel quality checks and the engine on the test-rig clip; returns boxes, zones, the event and the decision.
 - `GET /api/proof/real`: YOLOv8n + ByteTrack detections on public-domain store footage with per-shot evidence-gate verdicts (generate with `scripts/detect_real.py` in a separate venv that has `ultralytics`).
+- `GET /api/proof/corpus`: pooled evidence-gate results over every processed store video (`scripts/build_corpus.py`).
+- `GET /api/proof/calibration`: gate thresholds tested against human-labelled COCO val2017 boxes (`scripts/calibrate_gate_coco.py`).
+- `GET /api/proof/degradation`: the detector on labelled photos darkened, over-exposed and blurred past the gate's thresholds.
+- `GET /api/proof/merl`: shelf-pick detection on MERL Shopping test videos, scored against human labels.
+- `GET /api/stress/multiseed`: the stress benchmark repeated over 10 independent seeds (`scripts/stress_multiseed.py`, simulated).
+
+### Regenerating the evidence
+
+```
+# real store videos (public domain, Wikimedia Commons) -> app/static/media/<name>_detections.json
+.venv-vision/Scripts/python scripts/detect_real.py <video> <name> --seconds 75 --width 640 --license "..." --title "..." --page <url>
+python scripts/build_corpus.py
+# labelled-photo test of the gate (needs data/coco/annotations_trainval2017.zip from cocodataset.org)
+.venv-vision/Scripts/python scripts/calibrate_gate_coco.py --max-images 1500
+# controlled light / sharpness test on 500 of those photos
+.venv-vision/Scripts/python scripts/degrade_test_coco.py --max-images 500
+# pick detection on a real store camera (MERL Shopping Dataset, non-commercial research use):
+#   put labels from merl.com/pub/tmarks/MERL_Shopping_Dataset/ and the <id>_crop.mp4 videos
+#   (huggingface.co/datasets/Voxel51/MERL_Shopping_Dataset) into data/merl/, then
+python scripts/merl_picks.py tune 1_1 2_1 3_1
+python scripts/merl_picks.py eval 27_1 28_1 29_1 30_1 31_1 32_1 33_1 34_1
+python scripts/merl_items.py 27_1 28_1 29_1 30_1 31_1 32_1 33_1 34_1   # where each item was taken from, and the item followed in hand (run after eval)
+# pitch deck: videos with overlays burned in, then the animated deck (needs the server running for the rig clip)
+python scripts/render_deck_videos.py
+cd deck && npm install && node build_deck.js && cd .. && python deck/animate.py deck/TraceCart_Finals.pptx
+# benchmark stability over 10 seeds (simulated)
+python scripts/stress_multiseed.py --seeds 10 --sessions 3000
+```
+`.venv-vision` is a separate virtual environment with `ultralytics`; the main environment does not need it.
 - `GET /api/config`: Live active configuration.
 
 ### Option B: Command Line Interface (CLI)

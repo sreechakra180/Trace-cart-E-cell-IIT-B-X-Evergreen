@@ -1,0 +1,643 @@
+{
+ "dataset": "COCO val2017, images containing grocery or bag objects (human-labelled boxes)",
+ "source": "https://cocodataset.org (annotations CC BY 4.0; images under their Flickr licences)",
+ "detector": "YOLOv8n (COCO-pretrained, not fine-tuned), CPU, imgsz 640",
+ "seed": 7,
+ "n_images": 1500,
+ "n_gt_objects": 6403,
+ "n_detections": 11206,
+ "ms_per_image": 292.9,
+ "classes": [
+  "bottle",
+  "cup",
+  "wine glass",
+  "bowl",
+  "banana",
+  "apple",
+  "orange",
+  "broccoli",
+  "carrot",
+  "sandwich",
+  "pizza",
+  "donut",
+  "cake",
+  "handbag",
+  "backpack"
+ ],
+ "iou_match": 0.5,
+ "det_conf_min": 0.45,
+ "precision_above_gate": {
+  "k": 1596,
+  "n": 2098,
+  "rate": 0.7607,
+  "ci95": [
+   0.742,
+   0.7785
+  ]
+ },
+ "precision_band_025_to_gate": {
+  "k": 661,
+  "n": 1576,
+  "rate": 0.4194,
+  "ci95": [
+   0.3953,
+   0.4439
+  ]
+ },
+ "precision_below_025": {
+  "k": 1272,
+  "n": 7532,
+  "rate": 0.1689,
+  "ci95": [
+   0.1606,
+   0.1775
+  ]
+ },
+ "recall_at_gate": {
+  "k": 1596,
+  "n": 6403,
+  "rate": 0.2493,
+  "ci95": [
+   0.2388,
+   0.26
+  ]
+ },
+ "recall_at_025": {
+  "k": 2257,
+  "n": 6403,
+  "rate": 0.3525,
+  "ci95": [
+   0.3409,
+   0.3643
+  ]
+ },
+ "precision_by_confidence": [
+  {
+   "lo": 0.05,
+   "hi": 0.15,
+   "k": 762,
+   "n": 5823,
+   "rate": 0.1309,
+   "ci95": [
+    0.1224,
+    0.1398
+   ]
+  },
+  {
+   "lo": 0.15,
+   "hi": 0.25,
+   "k": 510,
+   "n": 1709,
+   "rate": 0.2984,
+   "ci95": [
+    0.2772,
+    0.3205
+   ]
+  },
+  {
+   "lo": 0.25,
+   "hi": 0.35,
+   "k": 371,
+   "n": 937,
+   "rate": 0.3959,
+   "ci95": [
+    0.3651,
+    0.4276
+   ]
+  },
+  {
+   "lo": 0.35,
+   "hi": 0.45,
+   "k": 290,
+   "n": 639,
+   "rate": 0.4538,
+   "ci95": [
+    0.4156,
+    0.4926
+   ]
+  },
+  {
+   "lo": 0.45,
+   "hi": 0.55,
+   "k": 283,
+   "n": 481,
+   "rate": 0.5884,
+   "ci95": [
+    0.5438,
+    0.6315
+   ]
+  },
+  {
+   "lo": 0.55,
+   "hi": 0.65,
+   "k": 278,
+   "n": 402,
+   "rate": 0.6915,
+   "ci95": [
+    0.6448,
+    0.7347
+   ]
+  },
+  {
+   "lo": 0.65,
+   "hi": 0.75,
+   "k": 341,
+   "n": 446,
+   "rate": 0.7646,
+   "ci95": [
+    0.723,
+    0.8016
+   ]
+  },
+  {
+   "lo": 0.75,
+   "hi": 0.85,
+   "k": 333,
+   "n": 387,
+   "rate": 0.8605,
+   "ci95": [
+    0.8224,
+    0.8915
+   ]
+  },
+  {
+   "lo": 0.85,
+   "hi": 1.0,
+   "k": 361,
+   "n": 382,
+   "rate": 0.945,
+   "ci95": [
+    0.9174,
+    0.9638
+   ]
+  }
+ ],
+ "precision_by_people": [
+  {
+   "bucket": "0 to 1 people",
+   "k": 1074,
+   "n": 1435,
+   "rate": 0.7484,
+   "ci95": [
+    0.7253,
+    0.7702
+   ]
+  },
+  {
+   "bucket": "2 to 3 people",
+   "k": 219,
+   "n": 270,
+   "rate": 0.8111,
+   "ci95": [
+    0.7602,
+    0.8533
+   ]
+  },
+  {
+   "bucket": "4 or more people",
+   "k": 303,
+   "n": 393,
+   "rate": 0.771,
+   "ci95": [
+    0.7269,
+    0.8098
+   ]
+  }
+ ],
+ "precision_by_light": [
+  {
+   "bucket": "dark (below 40)",
+   "k": 4,
+   "n": 6,
+   "rate": 0.6667,
+   "ci95": [
+    0.3,
+    0.9032
+   ]
+  },
+  {
+   "bucket": "normal",
+   "k": 1592,
+   "n": 2092,
+   "rate": 0.761,
+   "ci95": [
+    0.7423,
+    0.7788
+   ]
+  },
+  {
+   "bucket": "glare (above 220)",
+   "k": 0,
+   "n": 0,
+   "rate": null,
+   "ci95": [
+    0.0,
+    1.0
+   ]
+  }
+ ],
+ "precision_by_sharpness": [
+  {
+   "bucket": "blurry (below 50)",
+   "k": 5,
+   "n": 5,
+   "rate": 1.0,
+   "ci95": [
+    0.5655,
+    1.0
+   ]
+  },
+  {
+   "bucket": "medium (50 to 200)",
+   "k": 55,
+   "n": 85,
+   "rate": 0.6471,
+   "ci95": [
+    0.5411,
+    0.7403
+   ]
+  },
+  {
+   "bucket": "sharp (200 or more)",
+   "k": 1536,
+   "n": 2008,
+   "rate": 0.7649,
+   "ci95": [
+    0.7459,
+    0.783
+   ]
+  }
+ ],
+ "precision_by_size": [
+  {
+   "bucket": "tiny (under 0.5% of frame)",
+   "k": 173,
+   "n": 226,
+   "rate": 0.7655,
+   "ci95": [
+    0.7061,
+    0.816
+   ]
+  },
+  {
+   "bucket": "small (0.5% to 3%)",
+   "k": 566,
+   "n": 787,
+   "rate": 0.7192,
+   "ci95": [
+    0.6868,
+    0.7495
+   ]
+  },
+  {
+   "bucket": "large (3% or more)",
+   "k": 857,
+   "n": 1085,
+   "rate": 0.7899,
+   "ci95": [
+    0.7646,
+    0.8131
+   ]
+  }
+ ],
+ "per_class": [
+  {
+   "cls": "bottle",
+   "gt": 1006,
+   "precision": {
+    "k": 263,
+    "n": 317,
+    "rate": 0.8297,
+    "ci95": [
+     0.7844,
+     0.867
+    ]
+   },
+   "recall": {
+    "k": 263,
+    "n": 1006,
+    "rate": 0.2614,
+    "ci95": [
+     0.2352,
+     0.2895
+    ]
+   }
+  },
+  {
+   "cls": "cup",
+   "gt": 893,
+   "precision": {
+    "k": 282,
+    "n": 367,
+    "rate": 0.7684,
+    "ci95": [
+     0.7226,
+     0.8086
+    ]
+   },
+   "recall": {
+    "k": 282,
+    "n": 893,
+    "rate": 0.3158,
+    "ci95": [
+     0.2861,
+     0.347
+    ]
+   }
+  },
+  {
+   "cls": "wine glass",
+   "gt": 341,
+   "precision": {
+    "k": 88,
+    "n": 103,
+    "rate": 0.8544,
+    "ci95": [
+     0.7735,
+     0.9097
+    ]
+   },
+   "recall": {
+    "k": 88,
+    "n": 341,
+    "rate": 0.2581,
+    "ci95": [
+     0.2145,
+     0.307
+    ]
+   }
+  },
+  {
+   "cls": "bowl",
+   "gt": 614,
+   "precision": {
+    "k": 213,
+    "n": 263,
+    "rate": 0.8099,
+    "ci95": [
+     0.7581,
+     0.8527
+    ]
+   },
+   "recall": {
+    "k": 213,
+    "n": 614,
+    "rate": 0.3469,
+    "ci95": [
+     0.3103,
+     0.3854
+    ]
+   }
+  },
+  {
+   "cls": "banana",
+   "gt": 370,
+   "precision": {
+    "k": 69,
+    "n": 89,
+    "rate": 0.7753,
+    "ci95": [
+     0.6782,
+     0.8496
+    ]
+   },
+   "recall": {
+    "k": 69,
+    "n": 370,
+    "rate": 0.1865,
+    "ci95": [
+     0.1501,
+     0.2293
+    ]
+   }
+  },
+  {
+   "cls": "apple",
+   "gt": 233,
+   "precision": {
+    "k": 28,
+    "n": 56,
+    "rate": 0.5,
+    "ci95": [
+     0.3733,
+     0.6267
+    ]
+   },
+   "recall": {
+    "k": 28,
+    "n": 233,
+    "rate": 0.1202,
+    "ci95": [
+     0.0845,
+     0.1682
+    ]
+   }
+  },
+  {
+   "cls": "orange",
+   "gt": 285,
+   "precision": {
+    "k": 76,
+    "n": 123,
+    "rate": 0.6179,
+    "ci95": [
+     0.5297,
+     0.699
+    ]
+   },
+   "recall": {
+    "k": 76,
+    "n": 285,
+    "rate": 0.2667,
+    "ci95": [
+     0.2187,
+     0.3209
+    ]
+   }
+  },
+  {
+   "cls": "broccoli",
+   "gt": 300,
+   "precision": {
+    "k": 58,
+    "n": 85,
+    "rate": 0.6824,
+    "ci95": [
+     0.5773,
+     0.7716
+    ]
+   },
+   "recall": {
+    "k": 58,
+    "n": 300,
+    "rate": 0.1933,
+    "ci95": [
+     0.1526,
+     0.2418
+    ]
+   }
+  },
+  {
+   "cls": "carrot",
+   "gt": 364,
+   "precision": {
+    "k": 47,
+    "n": 65,
+    "rate": 0.7231,
+    "ci95": [
+     0.6042,
+     0.8171
+    ]
+   },
+   "recall": {
+    "k": 47,
+    "n": 364,
+    "rate": 0.1291,
+    "ci95": [
+     0.0985,
+     0.1675
+    ]
+   }
+  },
+  {
+   "cls": "sandwich",
+   "gt": 173,
+   "precision": {
+    "k": 55,
+    "n": 78,
+    "rate": 0.7051,
+    "ci95": [
+     0.5962,
+     0.7948
+    ]
+   },
+   "recall": {
+    "k": 55,
+    "n": 173,
+    "rate": 0.3179,
+    "ci95": [
+     0.2531,
+     0.3906
+    ]
+   }
+  },
+  {
+   "cls": "pizza",
+   "gt": 284,
+   "precision": {
+    "k": 150,
+    "n": 181,
+    "rate": 0.8287,
+    "ci95": [
+     0.7672,
+     0.8766
+    ]
+   },
+   "recall": {
+    "k": 150,
+    "n": 284,
+    "rate": 0.5282,
+    "ci95": [
+     0.4701,
+     0.5855
+    ]
+   }
+  },
+  {
+   "cls": "donut",
+   "gt": 328,
+   "precision": {
+    "k": 125,
+    "n": 163,
+    "rate": 0.7669,
+    "ci95": [
+     0.6963,
+     0.8252
+    ]
+   },
+   "recall": {
+    "k": 125,
+    "n": 328,
+    "rate": 0.3811,
+    "ci95": [
+     0.3302,
+     0.4347
+    ]
+   }
+  },
+  {
+   "cls": "cake",
+   "gt": 310,
+   "precision": {
+    "k": 92,
+    "n": 134,
+    "rate": 0.6866,
+    "ci95": [
+     0.6038,
+     0.759
+    ]
+   },
+   "recall": {
+    "k": 92,
+    "n": 310,
+    "rate": 0.2968,
+    "ci95": [
+     0.2487,
+     0.3499
+    ]
+   }
+  },
+  {
+   "cls": "handbag",
+   "gt": 536,
+   "precision": {
+    "k": 22,
+    "n": 33,
+    "rate": 0.6667,
+    "ci95": [
+     0.4961,
+     0.8025
+    ]
+   },
+   "recall": {
+    "k": 22,
+    "n": 536,
+    "rate": 0.041,
+    "ci95": [
+     0.0273,
+     0.0614
+    ]
+   }
+  },
+  {
+   "cls": "backpack",
+   "gt": 366,
+   "precision": {
+    "k": 28,
+    "n": 41,
+    "rate": 0.6829,
+    "ci95": [
+     0.5302,
+     0.8044
+    ]
+   },
+   "recall": {
+    "k": 28,
+    "n": 366,
+    "rate": 0.0765,
+    "ci95": [
+     0.0535,
+     0.1083
+    ]
+   }
+  }
+ ],
+ "thresholds": {
+  "det_conf_min": 0.45,
+  "n_persons_max": 1,
+  "luma_min": 40.0,
+  "luma_max": 220.0,
+  "blur_var_min": 50.0
+ },
+ "caveat": "COCO photos are not store CCTV. This measures how trustworthy the detector's output is under each condition the gate checks; it does not measure theft detection."
+}

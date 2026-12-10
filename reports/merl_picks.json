@@ -1,0 +1,122 @@
+{
+ "dataset": "MERL Shopping Dataset (Mitsubishi Electric Research Laboratories): fixed overhead camera, people taking products from a shelf; human-labelled reach / hand-in-shelf / retract",
+ "license": "Non-commercial research use (MERL). Videos are not redistributed with TraceCart.",
+ "source": "https://www.merl.com/research/downloads/MERL_Shopping_Dataset",
+ "split": "Thresholds tuned on training videos 1_1, 2_1, 3_1; scored on test videos 27_1, 28_1, 29_1, 30_1, 31_1, 32_1, 33_1, 34_1 (MERL's own split: test = subjects 27-41)",
+ "method": "TraceCart OpenCV pipeline: background subtraction inside a shelf zone polygon, hysteresis on the moving share, no deep model, CPU",
+ "params": {
+  "on": 0.003,
+  "off": 0.002,
+  "min_s": 0.8,
+  "gap_s": 0.2
+ },
+ "match_rule": "a detected interaction counts as found when it overlaps a labelled one by at least 30% of the shorter of the two; one-to-one",
+ "videos": [
+  {
+   "video": "27_1",
+   "tp": 6,
+   "fp": 5,
+   "fn": 5,
+   "truth": 11,
+   "pred": 11,
+   "median_end_error_s": 1.6,
+   "detail": "/static/media/merl/27_1.json",
+   "src": "/static/media/merl/27_1.mp4"
+  },
+  {
+   "video": "28_1",
+   "tp": 9,
+   "fp": 3,
+   "fn": 1,
+   "truth": 10,
+   "pred": 12,
+   "median_end_error_s": 1.1,
+   "detail": "/static/media/merl/28_1.json",
+   "src": "/static/media/merl/28_1.mp4"
+  },
+  {
+   "video": "29_1",
+   "tp": 8,
+   "fp": 4,
+   "fn": 0,
+   "truth": 8,
+   "pred": 12,
+   "median_end_error_s": 1.23,
+   "detail": "/static/media/merl/29_1.json",
+   "src": "/static/media/merl/29_1.mp4"
+  },
+  {
+   "video": "30_1",
+   "tp": 10,
+   "fp": 7,
+   "fn": 4,
+   "truth": 14,
+   "pred": 17,
+   "median_end_error_s": 0.85,
+   "detail": "/static/media/merl/30_1.json",
+   "src": "/static/media/merl/30_1.mp4"
+  },
+  {
+   "video": "31_1",
+   "tp": 12,
+   "fp": 1,
+   "fn": 3,
+   "truth": 15,
+   "pred": 13,
+   "median_end_error_s": 1.12,
+   "detail": "/static/media/merl/31_1.json",
+   "src": "/static/media/merl/31_1.mp4"
+  },
+  {
+   "video": "32_1",
+   "tp": 13,
+   "fp": 3,
+   "fn": 0,
+   "truth": 13,
+   "pred": 16,
+   "median_end_error_s": 1.13,
+   "detail": "/static/media/merl/32_1.json",
+   "src": "/static/media/merl/32_1.mp4"
+  },
+  {
+   "video": "33_1",
+   "tp": 12,
+   "fp": 2,
+   "fn": 2,
+   "truth": 14,
+   "pred": 14,
+   "median_end_error_s": 0.77,
+   "detail": "/static/media/merl/33_1.json",
+   "src": "/static/media/merl/33_1.mp4"
+  },
+  {
+   "video": "34_1",
+   "tp": 14,
+   "fp": 0,
+   "fn": 1,
+   "truth": 15,
+   "pred": 14,
+   "median_end_error_s": 0.67,
+   "detail": "/static/media/merl/34_1.json",
+   "src": "/static/media/merl/34_1.mp4"
+  }
+ ],
+ "totals": {
+  "tp": 84,
+  "fp": 25,
+  "fn": 16
+ },
+ "precision": 0.7706,
+ "recall": 0.84,
+ "f1": 0.8038,
+ "pick_time_error_s": {
+  "median": 0.9,
+  "p90": 3.58,
+  "within_1s": 0.5595
+ },
+ "start_time_error_s": {
+  "median": 0.63
+ },
+ "runtime_s": 250.4,
+ "caveat": "MERL shows the pick step only: there is no cart, bag or scan in these videos. The bag step and the scan match are shown on the test rig and in the simulated benchmark."
+}

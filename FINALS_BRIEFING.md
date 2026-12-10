@@ -72,6 +72,25 @@ One-liners:
 Honest caveat: say it before they ask.
 > "The clock-skew mix in our simulation is an assumption. We list every assumption on screen. That's why we also show the sweep at fixed skews. And because every packet records the estimated offset, a pilot store would **measure the real skew distribution for free** in week one."
 
+### Real-data evidence (added 2026-12-10, 01:00 to 01:30)
+
+| Test | Data | Result |
+|---|---|---|
+| **Picks on a real store camera** | MERL Shopping Dataset, 8 **test** videos (subjects 27 to 34), human-labelled. Tuned only on training videos 1_1, 2_1, 3_1 | **84 of 100** labelled picks found, **77%** of our picks correct (F1 0.80), median pick-time gap **0.9 s** (56% within 1 s, 90% within 3.6 s) |
+| **Gate threshold on labelled photos** | 1,500 COCO val2017 photos with grocery or bag objects, 6,403 human boxes, 11,206 YOLOv8n detections | Detections the gate accepts are right **76.1%** of the time (CI 74.2 to 77.8%); the ones it rejects (0.25 to 0.45) only **41.9%** |
+| **Light and sharpness checks** | 500 of those photos, darkened / over-exposed / blurred past the thresholds | Objects found falls from **25.3%** to 19.0% (dark), 10.9% (glare), 8.3% (blur) |
+| **Real store footage** | 8 public-domain supermarket videos, 8 min 30 s, 7,654 frames, 15,075 boxes | **2 of 212 shots** pass the gate. Main reasons: detector unsure (92%), track broken (87%) |
+| **Benchmark stability** | 10 more seeds, 30,000 simulated visits, 114,113 items | TraceCart honest-stopped **0.5 to 0.9%** in every seed; 10 s window **26.5 to 29.2%**. Worst TraceCart seed beats best window seed |
+
+How to say it:
+- "We did not just simulate. On MERL's real store camera, labelled by humans, our OpenCV pick detector, **no deep learning**, finds 84 of 100 picks on videos it was never tuned on, and its pick time is within a second of the human label half the time. That timing is what ClockSync and matching run on."
+- "The gate's 0.45 confidence line is not a guess: above it, detections are right 76% of the time; just below it, 42%."
+- "Crowds do **not** make the detector less accurate (we measured it). The one-person check exists to tie an item to **one shopper**."
+
+## Pitch deck
+
+`deck/TraceCart_Finals.pptx`, 12 slides, about 7 minutes. Builds and both videos start automatically; just click to the next slide. Speaker notes on every slide. Story: problem → **without TraceCart** (clock error looks like theft, 29.0%) → **with TraceCart** (ClockSync, 0.7%) → how it works (rig video) → real store camera (MERL video) → evidence gate → features → results → skew sweep → what is real → why us + pilot ask. The deck file contains the MERL clip: keep it on this laptop, don't upload it publicly.
+
 ## 4. Demo script (about 4 minutes)
 
 Before going on stage (needs no internet):
@@ -84,6 +103,9 @@ Open **http://localhost:8000**. Keep a phone video of the demo as a backup.
 The page is one scroll, top to bottom. No tabs.
 
 1. **Real footage (top, dark band)**: "This is real public-domain supermarket video. YOLOv8n with ByteTrack ran on this laptop, frame by frame: those are the live boxes and track IDs. On the right is our evidence gate scoring each shot. Watch the strip under the video: green shots pass, brown shots fail. **Only 2 of 23 shots are good enough to accuse anyone.** In every other shot TraceCart stays silent. A system without this gate would judge all 23." Click a brown shot with 3 people (around 5 s) to show the red crosses: *people in view 3, confidence 0.44*. 45 s.
+1b. **Labelled test (light section)**: point at the bar chart: "brown bars are what the gate rejects, green what it accepts. Above our line detections are right 76% of the time, below it 42%." Then the four-photo strip: "dark, glare, blur: the detector misses most items, so we refuse to judge." 30 s.
+1c. **Real picks (MERL, dark band)**: "This is a real store camera from Mitsubishi Electric Research Labs, with every reach labelled by people. The dashed box is our shelf zone; when it lights up, a hand is in the shelf; the yellow line is the hand's path; when it leaves, we record the pick time. Bottom: human labels against our picks. On eight unseen test videos we find 84 of 100." Click "Shopper 34" (14 of 15). 45 s.
+   On screen it now follows the **item**, not the person: after the hand leaves, a red box marks **"Item taken from here"** (the shelf compared before and after the reach) and a yellow box follows **the item in the hand**. 65 of 109 picks left a visible gap; the rest were touches or hidden gaps. This "where" is **shown, not scored**: MERL has no labels for which product was taken.
 2. **Pick, bag, scan (second dark band)**: "Fixed overhead camera on our test rig. OpenCV detects and tracks the bottle, the dashed zones turn its path into a shelf-to-bag event, light and sharpness are **measured on the item's own pixels**, then the engine pairs it with the scan: **Matched**." Click **Shopper did not scan it**: the same video now ends in **Review, rule R20**, with the text *this does not establish intent*. "Everything you just saw ran live when I clicked." 40 s.
 3. **Same basket, two systems (S09 opens by default)**: "Left: the usual approach every prototype uses, detector plus nearest scan within 5 seconds. Right: TraceCart on the identical events. The shopper scanned all 4 items, but their phone clock is 47 s slow. The usual approach stops **3 of 4 honest items**. TraceCart found the clock 46 s behind, agreed by 4 of 4 items, and matched all of them. In the timeline, hollow dots are where the phone stamped the scans, black dots are after ClockSync." 60 s.
 4. **Phone logs IST as UTC**: "5.5 hours off. The usual approach stops 4 of 4 honest items. We correct the clock and **the one item that really wasn't scanned is still flagged**. Correcting the clock never hides a loss." 30 s.
@@ -111,12 +133,15 @@ Use the words: *verification*, *mismatch*, *unpaid item*. **Never say *thief*, *
 | Computer vision front end | **Prototype.** OpenCV MOG2 background subtraction plus centroid tracking runs live on the rendered test-rig clip (`/api/proof/rig`). Light and sharpness are now measured on each detection's pixels (before tonight they were never measured, so every video event abstained). |
 | Real-footage proof | **Real video, real detector.** `scripts/detect_real.py` ran YOLOv8n (COCO, pretrained, not fine-tuned) + ByteTrack in a separate venv `.venv-vision` on a public-domain U.S. Marine Corps commissary video from Wikimedia Commons. Output is `app/static/media/kadena_detections.json`, served at `/api/proof/real`. This footage has **no scan data**: it proves the detector and the evidence gate, not matching. |
 | Video upload (`/legacy`) | Runs real OpenCV on your clip, but the **scan line is synthetic**, so it always matches |
-| Tests | **49 passing** (`python -m pytest tests -q`) |
+| Tests | **54 passing** (`python -m pytest tests -q`) |
 
 ### Landmines: do not say or show these
 - **Don't present the `/legacy` dashboard scenario panels.** They were a design mock-up with invented text ("cart load-cells", "depth cloud", rule "R08" which doesn't exist). I added a warning banner to that page, and `/` now opens the live console.
 - **Don't claim** "<0.15% false interventions", "certified", "production", "deployed" or "real store data".
 - **Don't call** the naive window "Everseen's method" or name any competitor. Say "the usual approach: detector plus a time window".
+- **Don't say** MERL proves the whole chain. It has **no cart, no bag, no scans**: it proves the **pick** step. The bag step is the test rig; the scan match is the rig plus the simulation.
+- MERL is **non-commercial research use**. Fine for a hackathon demo; say "research dataset". Its videos are not in the git repo, only on this laptop (`data/merl`, `app/static/media/merl`).
+- COCO photos are not store CCTV. Say "labelled photos" and "this calibrates the detector's confidence", not "accuracy in stores".
 - **Don't say** the real footage was matched against scans. It has none. It shows the detector and the gate.
 - **Don't say** YOLO was trained by us. It is the stock pretrained YOLOv8n. COCO covers only a handful of grocery classes (bottle, cup, banana, apple, orange), so confidence on real shelves is low: one reason the gate closes on most shots. Fine-tuning on retail SKUs is roadmap.
 - If asked about the vision model: "Our CV front end is a lightweight prototype. **Our contribution is the decision layer that sits on top of any detector**, including Everseen's own." This is your strongest positioning: Everseen already has world-class vision. You built what decides **what to do** with vision plus scans, safely.
@@ -185,7 +210,7 @@ Winning teams usually have:
 ## 9. Commands
 
 ```
-python -m pytest tests -q                                   # 49 tests
+python -m pytest tests -q                                   # 54 tests
 python -m tracecart.eval.stress --sessions 3000 --seed 7    # regenerate benchmark (~45 s)
 python -m uvicorn app.server:app --host 127.0.0.1 --port 8000
 .venv-vision\Scripts\python scripts\detect_real.py data\real\kadena_commissary.webm kadena   # redo the YOLO run (~3 min, CPU)

@@ -1,0 +1,179 @@
+{
+ "detector": "YOLOv8n (COCO-pretrained) + ByteTrack, CPU",
+ "n_videos": 8,
+ "seconds": 510.3,
+ "frames": 7654,
+ "boxes": 15075,
+ "shots": 212,
+ "shots_pass": 2,
+ "seconds_pass": 6.3,
+ "frames_crowded": 2038,
+ "reject_reasons": [
+  {
+   "code": "det_conf_median",
+   "label": "Detector unsure of the item",
+   "shots": 195,
+   "share": 0.9198
+  },
+  {
+   "code": "track_continuity",
+   "label": "Item track broken",
+   "shots": 185,
+   "share": 0.8726
+  },
+  {
+   "code": "n_frames",
+   "label": "Item seen too briefly",
+   "shots": 159,
+   "share": 0.75
+  },
+  {
+   "code": "frame_quality_blur",
+   "label": "Too blurry",
+   "shots": 63,
+   "share": 0.2972
+  },
+  {
+   "code": "n_persons_max",
+   "label": "More than one person in view",
+   "shots": 58,
+   "share": 0.2736
+  },
+  {
+   "code": "frame_quality_luma",
+   "label": "Too dark or too bright",
+   "shots": 42,
+   "share": 0.1981
+  }
+ ],
+ "videos": [
+  {
+   "name": "cdc_food_desert",
+   "title": "Making the Business Case for Prevention- Healthy Options Sell in a Food Desert",
+   "page": "https://commons.wikimedia.org/wiki/File:Making_the_Business_Case_for_Prevention-_Healthy_Options_Sell_in_a_Food_Desert.webm",
+   "license": "Public domain (Centers for Disease Control and Prevention, via Wikimedia Commons)",
+   "video": "/static/media/cdc_food_desert.mp4",
+   "detections": "/static/media/cdc_food_desert_detections.json",
+   "seconds": 75.0,
+   "frames": 1125,
+   "boxes": 1919,
+   "shots": 42,
+   "shots_pass": 0,
+   "seconds_pass": 0,
+   "ms_per_frame": 332.9,
+   "frames_crowded": 449
+  },
+  {
+   "name": "cdc_grocery_store",
+   "title": "Making the Business Case for Prevention- A Grocery Store's Healthy Options",
+   "page": "https://commons.wikimedia.org/wiki/File:Making_the_Business_Case_for_Prevention-_A_Grocery_Store's_Healthy_Options.webm",
+   "license": "Public domain (Centers for Disease Control and Prevention, via Wikimedia Commons)",
+   "video": "/static/media/cdc_grocery_store.mp4",
+   "detections": "/static/media/cdc_grocery_store_detections.json",
+   "seconds": 75.0,
+   "frames": 1125,
+   "boxes": 2333,
+   "shots": 33,
+   "shots_pass": 0,
+   "seconds_pass": 0,
+   "ms_per_frame": 247.9,
+   "frames_crowded": 114
+  },
+  {
+   "name": "cdc_hispanic_grocer",
+   "title": "Making the Business Case for Prevention- Hispanic Grocer Says Produce Sells",
+   "page": "https://commons.wikimedia.org/wiki/File:Making_the_Business_Case_for_Prevention-_Hispanic_Grocer_Says_Produce_Sells.webm",
+   "license": "Public domain (Centers for Disease Control and Prevention, via Wikimedia Commons)",
+   "video": "/static/media/cdc_hispanic_grocer.mp4",
+   "detections": "/static/media/cdc_hispanic_grocer_detections.json",
+   "seconds": 75.0,
+   "frames": 1125,
+   "boxes": 1820,
+   "shots": 26,
+   "shots_pass": 0,
+   "seconds_pass": 0,
+   "ms_per_frame": 316.6,
+   "frames_crowded": 305
+  },
+  {
+   "name": "cfas_commissary",
+   "title": "CFAS Commissary Fall Market (1031024)",
+   "page": "https://commons.wikimedia.org/wiki/File:CFAS_Commissary_Fall_Market_(1031024).webm",
+   "license": "Public domain (U.S. Navy video by Petty Officer 3rd Class <a rel='nofollow' class='external tex, via Wikimedia Commons)",
+   "video": "/static/media/cfas_commissary.mp4",
+   "detections": "/static/media/cfas_commissary_detections.json",
+   "seconds": 30.1,
+   "frames": 451,
+   "boxes": 2297,
+   "shots": 15,
+   "shots_pass": 0,
+   "seconds_pass": 0,
+   "ms_per_frame": 315.4,
+   "frames_crowded": 252
+  },
+  {
+   "name": "kadena",
+   "title": "Kadena Commissary Hosts Shopping Dash Event (973326)",
+   "page": "https://commons.wikimedia.org/wiki/File:Kadena_Commissary_Hosts_Shopping_Dash_Event_(973326).webm",
+   "license": "Public domain (U.S. Marine Corps video, via Wikimedia Commons)",
+   "video": "/static/media/kadena.mp4",
+   "detections": "/static/media/kadena_detections.json",
+   "seconds": 60.0,
+   "frames": 900,
+   "boxes": 1615,
+   "shots": 23,
+   "shots_pass": 2,
+   "seconds_pass": 6.3,
+   "ms_per_frame": 197.1,
+   "frames_crowded": 366
+  },
+  {
+   "name": "nutrition_month",
+   "title": "InFocus- National Nutrition Month (956246)",
+   "page": "https://commons.wikimedia.org/wiki/File:InFocus-_National_Nutrition_Month_(956246).webm",
+   "license": "Public domain (U.S. Navy video by Seaman <a rel='nofollow' class='external text' href='https://, via Wikimedia Commons)",
+   "video": "/static/media/nutrition_month.mp4",
+   "detections": "/static/media/nutrition_month_detections.json",
+   "seconds": 60.1,
+   "frames": 901,
+   "boxes": 3287,
+   "shots": 28,
+   "shots_pass": 0,
+   "seconds_pass": 0,
+   "ms_per_frame": 220.5,
+   "frames_crowded": 523
+  },
+  {
+   "name": "usda_supermarket",
+   "title": "Supermarket Grocery Products (13083756734)",
+   "page": "https://commons.wikimedia.org/wiki/File:Supermarket_Grocery_Products_(13083756734).webm",
+   "license": "Public domain (USDA, via Wikimedia Commons)",
+   "video": "/static/media/usda_supermarket.mp4",
+   "detections": "/static/media/usda_supermarket_detections.json",
+   "seconds": 75.0,
+   "frames": 1125,
+   "boxes": 756,
+   "shots": 16,
+   "shots_pass": 0,
+   "seconds_pass": 0,
+   "ms_per_frame": 275.2,
+   "frames_crowded": 1
+  },
+  {
+   "name": "yokota_commissary",
+   "title": "Radio Around the Region- The Yokota Commissary (988165)",
+   "page": "https://commons.wikimedia.org/wiki/File:Radio_Around_the_Region-_The_Yokota_Commissary_(988165).webm",
+   "license": "Public domain (U.S. Air Force video by Airman 1st Class <a rel='nofollow' class='external text', via Wikimedia Commons)",
+   "video": "/static/media/yokota_commissary.mp4",
+   "detections": "/static/media/yokota_commissary_detections.json",
+   "seconds": 60.1,
+   "frames": 902,
+   "boxes": 1048,
+   "shots": 29,
+   "shots_pass": 0,
+   "seconds_pass": 0,
+   "ms_per_frame": 262.5,
+   "frames_crowded": 28
+  }
+ ]
+}

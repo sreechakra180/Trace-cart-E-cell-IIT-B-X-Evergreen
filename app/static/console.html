@@ -55,6 +55,10 @@
   .osd b { color: #ff5a4f; font-weight: 600; margin-right: 6px; }
   .credit { font-size: 12.5px; color: var(--monitor-ink2); margin-top: 10px; }
 
+  .videos { margin-top: 22px; }
+  .videos .chip { background: transparent; color: var(--monitor-ink); border-color: var(--monitor-rule); }
+  .videos .chip:hover { border-color: var(--monitor-ink2); }
+  .videos .chip[aria-pressed="true"] { background: var(--signal); border-color: var(--signal); color: #fff; }
   .shots { display: flex; gap: 2px; margin-top: 12px; height: 34px; position: relative; }
   .shot { border: 0; padding: 0; cursor: pointer; border-radius: 2px; background: #6d5420; position: relative; min-width: 6px; }
   .shot.pass { background: #179467; }
@@ -128,7 +132,7 @@
   .ledger td { padding: 11px 14px; border-bottom: 1px solid var(--rule-soft); vertical-align: top; }
   .ledger tr.item { cursor: pointer; }
   .ledger tr.item:hover td { background: #f7f9fb; }
-  .ledger .sub { font-size: 13px; color: var(--ink3); }
+  .ledger .sub, .systems .sub { font-size: 12.5px; color: var(--ink3); font-weight: 400; }
   .st { display: inline-block; font-weight: 600; font-size: 13px; padding: 2px 8px; border-radius: 3px; }
   .st-MATCHED { background: var(--matched-soft); color: var(--matched); } .st-REVIEW { background: var(--review-soft); color: var(--review); }
   .st-ABSTAIN { background: var(--abstain-soft); color: var(--abstain); } .st-INFO { background: var(--signal-soft); color: var(--signal); }
@@ -160,8 +164,37 @@
   details { margin-top: 14px; } summary { cursor: pointer; font-weight: 500; color: var(--ink2); }
   details li { font-size: 14px; color: var(--ink2); margin: 4px 0; }
 
+  .conds { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 20px; }
+  .cond { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; }
+  .cond h3 { margin: 0 0 8px; font: 600 15px/1.3 var(--sans); }
+  .hbar { display: grid; grid-template-columns: 1fr; gap: 2px; margin: 8px 0; font-size: 13px; color: var(--ink2); }
+  .hbar .track { position: relative; height: 12px; background: #eef1f4; border-radius: 2px; }
+  .hbar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--matched); }
+  .hbar .fill.bad { background: #b9a37a; }
+  .hbar .ci { position: absolute; top: -3px; bottom: -3px; border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); opacity: .45; }
+  .hbar .lbl { display: flex; justify-content: space-between; gap: 8px; }
+  .hbar .lbl b { color: var(--ink); }
+  .big-stat { font: 700 40px/1 var(--cond); }
+  .big-stat.dim { color: var(--ink3); font-size: 32px; }
+  .degrade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 12px; }
+  .degrade img { width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--rule); display: block; }
+  .degrade table.systems { min-width: 0; }
+  td.fail { color: var(--review); font-weight: 600; }
+  .lanes { margin-top: 12px; display: grid; gap: 4px; }
+  .lane { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 10px; font-size: 12.5px; color: var(--monitor-ink2); }
+  .lane .tr { position: relative; height: 18px; background: rgba(255,255,255,.04); border-radius: 2px; }
+  .lane .tr button { position: absolute; top: 2px; bottom: 2px; border: 0; padding: 0; border-radius: 2px; cursor: pointer; min-width: 3px; }
+  .lane .tr .ph { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #fff; pointer-events: none; }
+  .meter { margin-top: 14px; }
+  .meter .lbl { font-size: 13px; color: var(--monitor-ink2); margin-bottom: 4px; }
+  .meter .bar { position: relative; height: 10px; background: rgba(255,255,255,.08); border-radius: 2px; }
+  .meter .bar div { position: absolute; left: 0; top: 0; bottom: 0; background: #4f8cff; border-radius: 2px; }
+  .meter .bar span { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #fff; }
+  .kpi { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-top: 12px; }
+  .kpi div { font-size: 12.5px; color: var(--monitor-ink2); }
+  .kpi b { display: block; font: 700 26px/1.1 var(--cond); color: #fff; }
   footer { background: var(--paper); border-top: 1px solid var(--rule); padding: 36px 0 48px; }
-  .prov { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; margin-top: 16px; }
+  .prov { display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px; margin-top: 16px; }
   .prov div { border-top: 3px solid var(--rule); padding-top: 10px; font-size: 14px; color: var(--ink2); }
   .prov b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 4px; }
   .prov .real { border-top-color: var(--matched); } .prov .rig { border-top-color: var(--signal); } .prov .synth { border-top-color: var(--abstain); }
@@ -172,6 +205,8 @@
     .cam, .lab, .results, .scoreline { grid-template-columns: 1fr; }
     .scoreline > div + div { border-left: 0; border-top: 1px solid var(--rule); }
     .prov { grid-template-columns: 1fr 1fr; }
+    .conds { grid-template-columns: 1fr 1fr; }
+    .degrade { grid-template-columns: 1fr; }
     .bar nav { display: none; }
     h1 { font-size: 34px; } h2 { font-size: 27px; }
     .wrap { padding: 0 18px; }
@@ -186,7 +221,7 @@
       TraceCart
     </div>
     <nav aria-label="Sections">
-      <a href="#camera">Real footage</a><a href="#chain">Pick to scan</a><a href="#compare">Side by side</a><a href="#results">Results</a><a href="#provenance">What is real</a>
+      <a href="#camera">Real footage</a><a href="#labelled">Labelled test</a><a href="#merl">Real picks</a><a href="#chain">Pick to scan</a><a href="#compare">Side by side</a><a href="#results">Results</a><a href="#provenance">What is real</a>
     </nav>
     <div class="engine"><span class="dot" id="dot"></span><span id="engine">Connecting to the engine</span></div>
   </div>
@@ -196,11 +231,12 @@
 <section class="monitor" id="camera">
   <div class="wrap">
     <h1>An alert is only allowed when the video is good enough to defend it</h1>
-    <p class="lede">Real supermarket footage. YOLOv8n with ByteTrack ran on this laptop's CPU, frame by frame. Every shot then goes through TraceCart's evidence gate: the same code that decides whether a shopper may be sent to review.</p>
-    <div class="cam">
+    <p class="lede">Real supermarket footage from eight public-domain videos. YOLOv8n with ByteTrack ran on this laptop's CPU, frame by frame. Every shot then goes through TraceCart's evidence gate: the same code that decides whether a shopper may be sent to review.</p>
+    <div class="row videos" id="videos" role="group" aria-label="Store videos"></div>
+    <div class="cam" style="margin-top:14px">
       <div>
         <div class="screen">
-          <video id="realVideo" src="/static/media/kadena.mp4" muted loop playsinline autoplay preload="auto"></video>
+          <video id="realVideo" muted loop playsinline autoplay preload="auto"></video>
           <canvas id="realCanvas" width="960" height="540"></canvas>
           <div class="osd"><b aria-hidden="true">●</b><span id="realOsd">Detector output</span></div>
         </div>
@@ -215,6 +251,62 @@
         <div class="gate" id="gate" hidden></div>
         <div class="seen" id="seen"></div>
         <div class="tally" id="tally"></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="light" id="labelled">
+  <div class="wrap">
+    <h2>Do the gate's thresholds hold up? Tested on hand-labelled photos</h2>
+    <p class="lede" id="calLede">Loading the calibration run.</p>
+    <div class="results">
+      <div class="panel">
+        <div class="panel-title">How often a detection is right, by the detector's own confidence</div>
+        <div id="calBins"></div>
+        <div class="key"><span><i style="background:#b9a37a;height:10px"></i>Below the gate's threshold: rejected</span><span><i style="background:#0b7a53;height:10px"></i>At or above it: accepted</span></div>
+      </div>
+      <div class="panel" id="calStats"></div>
+    </div>
+    <div class="conds" id="calConds"></div>
+    <div class="panel" style="margin-top:20px" id="degrade" hidden>
+      <div class="panel-title">The light and sharpness checks: the same labelled photos, darkened, over-exposed and blurred</div>
+      <p class="hint" style="margin-top:4px">COCO has almost no dark or blurry photos, so we made them. Each photo was degraded until it fell on the wrong side of a gate threshold, then the same detector ran against the same human boxes.</p>
+      <div class="degrade">
+        <img id="degradeImg" alt="One labelled photo shown four ways, original, darkened, over-exposed and blurred, with the detector's boxes drawn on each" loading="lazy">
+        <div class="systems-wrap"><table class="systems" id="degradeTable"></table></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:20px">
+      <div class="panel-title">Why shots were rejected in the real store videos</div>
+      <div id="reasons"></div>
+    </div>
+    <p class="hint" id="calCaveat"></p>
+  </div>
+</section>
+
+<section class="monitor" id="merl">
+  <div class="wrap">
+    <h2>A real store camera: finding every pick from the shelf, checked against human labels</h2>
+    <p class="lede">The MERL Shopping Dataset: a fixed overhead camera above a real shelf, with shoppers reaching in and taking products, and every reach labelled by hand. TraceCart's own OpenCV pipeline watches the shelf zone and marks each pick. Its settings were tuned on MERL's training videos; the eight below are test videos it never saw.</p>
+    <div class="row videos" id="merlVideos" role="group" aria-label="MERL test videos"></div>
+    <div class="cam" style="margin-top:14px">
+      <div>
+        <div class="screen" style="aspect-ratio: 920 / 680">
+          <video id="merlVideo" muted loop playsinline autoplay preload="auto"></video>
+          <canvas id="merlCanvas" width="920" height="680"></canvas>
+          <div class="osd"><b aria-hidden="true">●</b><span id="merlOsd">MERL test video</span></div>
+        </div>
+        <div class="lanes" id="merlLanes" aria-label="Timeline: human labels and TraceCart picks. Select a bar to jump to it."></div>
+        <div class="shot-legend"><span><i style="background:#3fd29a"></i>Labelled pick that TraceCart found</span><span><i style="background:#ff6b61"></i>Labelled pick it missed</span><span><i style="background:#4f8cff"></i>TraceCart pick, correct</span><span><i style="background:#e0a23a"></i>TraceCart pick with no label</span></div>
+        <p class="credit" id="merlCredit"></p>
+      </div>
+      <aside class="readout" aria-live="polite">
+        <h3>Scored on all eight test videos</h3>
+        <div id="merlTotals"></div>
+        <div class="meter"><div class="lbl">Motion in the shelf zone now</div><div class="bar"><div id="merlMeter"></div><span id="merlThr"></span></div></div>
+        <div id="merlNow" class="muted-d" style="margin-top:10px"></div>
+        <p class="muted-d" id="merlCaveat" style="margin-top:12px"></p>
       </aside>
     </div>
   </div>
@@ -287,6 +379,7 @@
     </div>
     <div class="panel" style="margin-top:20px">
       <div class="systems-wrap"><table class="systems" id="systems"></table></div>
+      <p class="hint" id="seedNote"></p>
       <details><summary>Simulation assumptions</summary><ul id="assume"></ul></details>
     </div>
   </div>
@@ -298,6 +391,7 @@
     <h2>What is real on this page</h2>
     <div class="prov">
       <div class="real"><b>Real footage, real detector</b>Public-domain supermarket video. YOLOv8n and ByteTrack ran locally; the gate verdicts are computed from those detections.</div>
+      <div class="real"><b>Real store camera, human labels</b>MERL Shopping Dataset test videos. Pick detection scored against MERL's own labels; tuned only on its training videos. No cart or scans in that data.</div>
       <div class="rig"><b>Real pipeline, rendered clip</b>OpenCV detection, tracking, zone logic, pixel quality checks and the engine run live on a rendered test-rig clip.</div>
       <div class="synth"><b>Synthetic scan lines</b>Phone scan feeds are generated. No retailer's transaction data is used.</div>
       <div class="synth"><b>Simulated benchmark</b>3,000 seeded store visits with stated assumptions. Reproduce with <code>python -m tracecart.eval.stress</code>.</div>
@@ -350,57 +444,215 @@ const CHECKS = [
   ["luma_mean", "Light level", (v, t) => v >= t.luma_min && v <= t.luma_max, t => `between ${t.luma_min} and ${t.luma_max}`, v => v.toFixed(0)],
   ["blur_p10", "Sharpness", (v, t) => v >= t.blur_var_min, t => `at least ${t.blur_var_min}`, v => v.toFixed(0)],
 ];
-(async () => {
-  let real;
-  try { real = await api("/api/proof/real"); } catch (e) { $("#shotTitle").innerHTML = `<span class="err">${esc(e.message)}</span>`; return; }
-  const video = $("#realVideo"), ctx = $("#realCanvas").getContext("2d"), dur = real.frames.length / real.fps;
-  const sx = 960 / real.width, sy = 540 / real.height;
-  $("#realCredit").textContent = `${real.source}. ${real.license}. ${real.detector}, ${real.ms_per_frame} ms per frame on CPU.`;
-  const usable = real.shots.filter(s => s.gate_pass).length;
-  $("#tally").innerHTML = `<b>${usable} of ${real.shots.length} shots</b>pass the gate. In every other shot TraceCart raises no alert, whatever the scan log says. A system without this gate would judge all ${real.shots.length}.`;
-  const strip = $("#shots");
+const realVideo = $("#realVideo"), realCtx = $("#realCanvas").getContext("2d");
+let real = null, lastShot = -1;
+const realHead = document.createElement("div"); realHead.className = "head";
+function showShot(s) {
+  if (!s) return;
+  document.querySelectorAll(".shot").forEach(b => b.classList.toggle("cur", +b.dataset.shot === s.shot));
+  $("#shotTitle").textContent = `Shot ${s.shot + 1} of ${real.shots.length}`;
+  $("#shotWhen").textContent = `${s.t_start.toFixed(1)} s to ${s.t_end.toFixed(1)} s, ${s.item_tracks} item track${s.item_tracks === 1 ? "" : "s"}`;
+  $("#checks").innerHTML = CHECKS.map(([k, name, pass, lim, fmt]) => {
+    const v = s[k], ok = pass(v, real.thresholds);
+    return `<li><span class="${ok ? "ok" : "no"}" aria-label="${ok ? "passes" : "fails"}">${ok ? "✓" : "✕"}</span><span>${name}</span><span class="v">${fmt(v)}</span><span class="lim">Needs ${lim(real.thresholds)}</span></li>`;
+  }).join("");
+  const g = $("#gate"); g.hidden = false;
+  g.className = "gate " + (s.gate_pass ? "open" : "closed");
+  g.textContent = s.gate_pass ? "Gate open: a decision may be made from this shot." : "Gate closed: no shopper can be sent to review from this shot.";
+  $("#seen").innerHTML = s.items_seen.map(c => `<span>${esc(c)}</span>`).join("");
+}
+async function loadVideo(v) {
+  document.querySelectorAll("#videos .chip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.name === v.name)));
+  try { real = await api(v.detections); } catch (e) { $("#shotTitle").innerHTML = `<span class="err">${esc(e.message)}</span>`; return; }
+  lastShot = -1;
+  realVideo.src = v.video;
+  if (!reduceMotion) realVideo.play().catch(() => {});
+  $("#realCredit").innerHTML = `${esc(real.title || real.source)}. ${esc(real.license)}${real.page ? `, <a href="${esc(real.page)}" target="_blank" rel="noopener">source page</a>` : ""}. ${esc(real.detector)}, ${real.ms_per_frame} ms per frame.`;
+  const strip = $("#shots"); strip.innerHTML = "";
   real.shots.forEach(s => {
     const b = document.createElement("button");
     b.className = "shot" + (s.gate_pass ? " pass" : "");
     b.style.flex = String(Math.max(0.15, s.t_end - s.t_start + 1 / real.fps));
     b.title = `Shot ${s.shot + 1}, ${s.gate_pass ? "gate open" : "gate closed"}`;
     b.setAttribute("aria-label", b.title);
-    b.onclick = () => { video.currentTime = s.t_start + 0.05; if (!reduceMotion) video.play(); };
+    b.onclick = () => { realVideo.currentTime = s.t_start + 0.05; if (!reduceMotion) realVideo.play(); };
     b.dataset.shot = s.shot; strip.appendChild(b);
   });
-  const head = document.createElement("div"); head.className = "head"; strip.appendChild(head);
-  let lastShot = -1;
-  frameLoop(video, (t) => {
-    const i = Math.min(real.frames.length - 1, Math.max(0, Math.floor(t * real.fps)));
-    const f = real.frames[i];
-    ctx.clearRect(0, 0, 960, 540);
-    const people = f.dets.filter(d => d.cls === "person").length;
-    f.dets.forEach(d => {
-      const [x1, y1, x2, y2] = [d.box[0] * sx, d.box[1] * sy, d.box[2] * sx, d.box[3] * sy], person = d.cls === "person";
-      ctx.lineWidth = person ? 2 : 3;
-      ctx.strokeStyle = person ? "rgba(255,255,255,.8)" : "#4f8cff";
-      ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-      label(ctx, `${d.cls}${d.id != null ? " #" + d.id : ""} ${Math.round(d.conf * 100)}%`, x1, Math.max(20, y1), person ? "rgba(20,30,42,.85)" : "#1f57e0");
-    });
-    $("#realOsd").textContent = `${t.toFixed(1)} s, ${f.dets.length - people} item${f.dets.length - people === 1 ? "" : "s"} and ${people} ${people === 1 ? "person" : "people"} in frame`;
-    head.style.left = `${Math.min(100, (t / dur) * 100)}%`;
-    if (f.shot !== lastShot) { lastShot = f.shot; showShot(real.shots.find(s => s.shot === f.shot)); }
+  strip.appendChild(realHead);
+  const usable = real.shots.filter(s => s.gate_pass).length;
+  $("#videoTally").textContent = `This video: ${usable} of ${real.shots.length} shots pass.`;
+}
+frameLoop(realVideo, (t) => {
+  if (!real) return;
+  const i = Math.min(real.frames.length - 1, Math.max(0, Math.floor(t * real.fps)));
+  const f = real.frames[i], sx = 960 / real.width, sy = 540 / real.height;
+  realCtx.clearRect(0, 0, 960, 540);
+  const people = f.dets.filter(d => d.cls === "person").length;
+  f.dets.forEach(d => {
+    const [x1, y1, x2, y2] = [d.box[0] * sx, d.box[1] * sy, d.box[2] * sx, d.box[3] * sy], person = d.cls === "person";
+    if (person) { realCtx.setLineDash([4, 6]); realCtx.lineWidth = 1; realCtx.strokeStyle = "rgba(255,255,255,.45)"; realCtx.strokeRect(x1, y1, x2 - x1, y2 - y1); realCtx.setLineDash([]); return; }
+    realCtx.fillStyle = "rgba(79,140,255,.18)"; realCtx.fillRect(x1, y1, x2 - x1, y2 - y1);
+    realCtx.lineWidth = 3;
+    realCtx.strokeStyle = "#4f8cff";
+    realCtx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    label(realCtx, `${d.cls}${d.id != null ? " #" + d.id : ""} ${Math.round(d.conf * 100)}%`, x1, Math.max(20, y1), person ? "rgba(20,30,42,.85)" : "#1f57e0");
   });
-  function showShot(s) {
-    if (!s) return;
-    document.querySelectorAll(".shot").forEach(b => b.classList.toggle("cur", +b.dataset.shot === s.shot));
-    $("#shotTitle").textContent = `Shot ${s.shot + 1} of ${real.shots.length}`;
-    $("#shotWhen").textContent = `${s.t_start.toFixed(1)} s to ${s.t_end.toFixed(1)} s, ${s.item_tracks} item track${s.item_tracks === 1 ? "" : "s"}`;
-    $("#checks").innerHTML = CHECKS.map(([k, name, pass, lim, fmt]) => {
-      const v = s[k], ok = pass(v, real.thresholds);
-      return `<li><span class="${ok ? "ok" : "no"}" aria-label="${ok ? "passes" : "fails"}">${ok ? "✓" : "✕"}</span><span>${name}</span><span class="v">${fmt(v)}</span><span class="lim">Needs ${lim(real.thresholds)}</span></li>`;
-    }).join("");
-    const g = $("#gate"); g.hidden = false;
-    g.className = "gate " + (s.gate_pass ? "open" : "closed");
-    g.textContent = s.gate_pass ? "Gate open: a decision may be made from this shot." : "Gate closed: no shopper can be sent to review from this shot.";
-    $("#seen").innerHTML = s.items_seen.map(c => `<span>${esc(c)}</span>`).join("");
-  }
+  $("#realOsd").textContent = `${t.toFixed(1)} s, ${f.dets.length - people} item${f.dets.length - people === 1 ? "" : "s"} and ${people} ${people === 1 ? "person" : "people"} in frame`;
+  realHead.style.left = `${Math.min(100, (t / (real.frames.length / real.fps)) * 100)}%`;
+  if (f.shot !== lastShot) { lastShot = f.shot; showShot(real.shots.find(s => s.shot === f.shot)); }
+});
+(async () => {
+  let corpus;
+  try { corpus = await api("/api/proof/corpus"); }
+  catch { corpus = { videos: [{ name: "kadena", title: "Kadena commissary", video: "/static/media/kadena.mp4", detections: "/api/proof/real" }] }; }
+  const vids = corpus.videos;
+  $("#videos").innerHTML = vids.map((v, i) => `<button class="chip" data-name="${esc(v.name)}" aria-pressed="false">${i + 1}. ${esc(shortTitle(v.title))}</button>`).join("");
+  document.querySelectorAll("#videos .chip").forEach((b, i) => b.onclick = () => loadVideo(vids[i]));
+  if (corpus.shots) {
+    const mins = Math.floor(corpus.seconds / 60), secs = Math.round(corpus.seconds % 60);
+    $("#tally").innerHTML = `<b>${corpus.shots_pass} of ${corpus.shots} shots</b>pass the gate across ${corpus.n_videos} store videos (${mins} min ${secs} s, ${corpus.frames.toLocaleString("en-IN")} frames, ${corpus.boxes.toLocaleString("en-IN")} boxes). In every other shot TraceCart raises no alert, whatever the scan log says. These are edited films with a cut every few seconds and an off-the-shelf detector, which is the hard case the gate exists for; a fixed checkout camera keeps the item in view far longer, as the test rig below shows.<span id="videoTally" style="display:block;margin-top:6px"></span>`;
+  } else $("#tally").innerHTML = `<span id="videoTally"></span>`;
+  loadVideo(vids.find(v => v.name === "kadena") || vids[0]);
 })();
+function shortTitle(t) {
+  return String(t).replace(/\s*\(\d+\)\s*$/, "").replace(/^Making the Business Case for Prevention-\s*/, "CDC: ").replace(/^Radio Around the Region-\s*/, "").replace(/^InFocus-\s*/, "").slice(0, 38);
+}
+
+/* Labelled-data calibration */
+const pc = r => r && r.rate != null ? (100 * r.rate).toFixed(1) + "%" : "n/a";
+function hbar(label, r, bad, max = 1) {
+  if (!r || !r.n) return `<div class="hbar"><div class="lbl"><span>${esc(label)}</span><span>no detections</span></div></div>`;
+  const w = v => `${Math.max(0, Math.min(100, 100 * v / max))}%`;
+  return `<div class="hbar"><div class="lbl"><span>${esc(label)}</span><span><b>${pc(r)}</b> of ${r.n.toLocaleString("en-IN")}</span></div>
+    <div class="track"><div class="fill${bad ? " bad" : ""}" style="width:${w(r.rate)}"></div><div class="ci" style="left:${w(r.ci95[0])};width:calc(${w(r.ci95[1])} - ${w(r.ci95[0])})" title="95% interval ${pc({rate: r.ci95[0]})} to ${pc({rate: r.ci95[1]})}"></div></div></div>`;
+}
+api("/api/proof/calibration").then(c => {
+  $("#calLede").textContent = `${c.n_images.toLocaleString("en-IN")} COCO photos containing grocery and bag objects, with ${c.n_gt_objects.toLocaleString("en-IN")} boxes drawn by people. We ran the same YOLOv8n on every photo and checked each of its ${c.n_detections.toLocaleString("en-IN")} detections against the human boxes. A detection counts as right when it has the same class and overlaps a human box by at least half.`;
+  const W = 720, H = 280, L = 46, R = 10, T = 14, B = 46, bins = c.precision_by_confidence, n = bins.length, bw = (W - L - R) / n;
+  const y = v => T + (1 - v) * (H - T - B);
+  let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Share of correct detections per confidence band">`;
+  [0, 0.25, 0.5, 0.75, 1].forEach(v => g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e8ed"/><text x="${L - 8}" y="${y(v) + 4}" font-size="12" text-anchor="end" fill="#6b7785">${v * 100}%</text>`);
+  bins.forEach((b, i) => {
+    const x = L + i * bw, acc = b.lo >= c.det_conf_min - 1e-9;
+    if (b.rate != null) {
+      g += `<rect x="${x + 4}" y="${y(b.rate)}" width="${bw - 8}" height="${y(0) - y(b.rate)}" fill="${acc ? "#0b7a53" : "#b9a37a"}"><title>${b.lo.toFixed(2)} to ${b.hi.toFixed(2)}: ${pc(b)} right, ${b.k} of ${b.n}</title></rect>`;
+      g += `<text x="${x + bw / 2}" y="${y(b.rate) - 5}" font-size="12" font-weight="600" text-anchor="middle" fill="#0f1c2b">${Math.round(100 * b.rate)}%</text>`;
+    }
+    g += `<text x="${x + bw / 2}" y="${H - B + 16}" font-size="11.5" text-anchor="middle" fill="#4a5868">${b.lo.toFixed(2)}</text><text x="${x + bw / 2}" y="${H - B + 29}" font-size="10.5" text-anchor="middle" fill="#6b7785">n=${b.n}</text>`;
+  });
+  const tx = L + bins.findIndex(b => b.lo >= c.det_conf_min - 1e-9) * bw;
+  g += `<line x1="${tx}" x2="${tx}" y1="${T - 6}" y2="${H - B}" stroke="#0f1c2b" stroke-width="2" stroke-dasharray="5 4"/><text x="${tx + 6}" y="${T + 4}" font-size="12.5" font-weight="600" fill="#0f1c2b">gate threshold ${c.det_conf_min}</text>`;
+  g += `<text x="${(L + W) / 2}" y="${H - 2}" font-size="12.5" text-anchor="middle" fill="#6b7785">detector confidence (start of band)</text>`;
+  $("#calBins").innerHTML = g + "</svg>";
+  const a = c.precision_above_gate, band = c.precision_band_025_to_gate;
+  $("#calStats").innerHTML = `<div class="panel-title">What the threshold buys</div>
+    <div class="stat"><div class="lbl">Detections the gate accepts are right</div><div class="big-stat">${pc(a)}</div><div class="ci">95% interval ${pc({rate: a.ci95[0]})} to ${pc({rate: a.ci95[1]})}, ${a.k.toLocaleString("en-IN")} of ${a.n.toLocaleString("en-IN")}</div></div>
+    <div class="stat"><div class="lbl">Detections a plain detector keeps but the gate rejects (confidence 0.25 to ${c.det_conf_min}) are right</div><div class="big-stat dim">${pc(band)}</div><div class="ci">${band.k.toLocaleString("en-IN")} of ${band.n.toLocaleString("en-IN")}</div></div>
+    <div class="stat"><div class="lbl">Share of labelled objects still found at the gate</div><div class="big-stat dim">${pc(c.recall_at_gate)}</div><div class="ci">at the detector's usual 0.25 cut-off: ${pc(c.recall_at_025)}</div></div>`;
+  const groups = [
+    ["People in the photo", c.precision_by_people, "Crowds do not make the detector less accurate here. The gate's people check is for a different job: tying an item to one shopper, which a detector cannot do on its own."],
+    ["Object size", c.precision_by_size, "Once a detection clears the threshold, its reliability barely depends on the object's size."]];
+  $("#calConds").innerHTML = groups.map(([t, rows, note]) => `<div class="cond"><h3>${t}</h3>${rows.map(r => hbar(r.bucket, r, false)).join("")}<div class="ci" style="font-size:12.5px;color:var(--ink2);margin-top:8px">Accepted detections, share right. ${esc(note)}</div></div>`).join("");
+  $("#calCaveat").textContent = `${c.caveat} ${c.detector}, ${c.ms_per_image} ms per photo. ${c.source}.`;
+}).catch(e => { $("#calLede").innerHTML = `<span class="err">${esc(e.message)}. Run scripts/calibrate_gate_coco.py in the vision environment.</span>`; });
+api("/api/proof/degradation").then(d => {
+  $("#degrade").hidden = false;
+  if (d.example_image) $("#degradeImg").src = d.example_image; else $("#degradeImg").remove();
+  const C = d.conditions, base = C.clean, th = d.thresholds;
+  let t = `<thead><tr><th scope="col">Photo</th><th scope="col">Light</th><th scope="col">Sharpness</th><th scope="col">Labelled objects found</th><th scope="col">Found ones right</th></tr></thead><tbody>`;
+  Object.values(C).forEach(r => {
+    const drop = r === base ? "" : `<div class="sub">${Math.round(100 * r.recall.rate / base.recall.rate)}% of the original</div>`;
+    t += `<tr><td>${esc(r.label)}</td><td class="${r.passes_light_check ? "" : "fail"}">${r.luma_median.toFixed(0)}</td><td class="${r.passes_sharpness_check ? "" : "fail"}">${Math.round(r.sharpness_median)}</td><td>${pc(r.recall)}${drop}</td><td>${pc(r.precision)}</td></tr>`;
+  });
+  $("#degradeTable").innerHTML = t + `</tbody>`;
+  $("#degradeTable").insertAdjacentHTML("afterend", `<p class="hint">Red values fail the gate (light ${th.luma_min} to ${th.luma_max}, sharpness at least ${th.blur_var_min}). ${d.n_images} photos. On the wrong side of a threshold the detector misses far more items, and a missed item looks exactly like an item that was never there, so TraceCart stays silent instead of guessing. ${esc(d.caveat)}</p>`);
+}).catch(() => {});
+api("/api/proof/corpus").then(cp => {
+  const max = Math.max(...cp.reject_reasons.map(r => r.share), 0.01);
+  $("#reasons").innerHTML = cp.reject_reasons.map(r => hbar(r.label, { rate: r.share, n: cp.shots, k: r.shots, ci95: [r.share, r.share] }, true, 1)).join("")
+    + `<div class="ci" style="font-size:12.5px;color:var(--ink3)">Share of all ${cp.shots} shots that failed each check. A shot can fail several.</div>`;
+}).catch(() => { $("#reasons").textContent = "Run scripts/build_corpus.py to pool the video results."; });
+
+/* MERL: real picks */
+const merlVideo = $("#merlVideo"), mctx = $("#merlCanvas").getContext("2d");
+let merl = null, merlRep = null;
+const mPh1 = document.createElement("div"), mPh2 = document.createElement("div"); mPh1.className = mPh2.className = "ph";
+async function loadMerl(v) {
+  document.querySelectorAll("#merlVideos .chip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v.video)));
+  try { merl = await api(v.detail); } catch (e) { $("#merlNow").innerHTML = `<span class="err">${esc(e.message)}</span>`; return; }
+  merlVideo.src = merl.src; if (!reduceMotion) merlVideo.play().catch(() => {});
+  const dur = merl.signal.length ? merl.signal[merl.signal.length - 1][0] : 1;
+  const bar = (it, col, title) => `<button style="left:${100 * it.t0 / dur}%;width:${Math.max(0.4, 100 * (it.t1 - it.t0) / dur)}%;background:${col}" data-t="${it.t0}" title="${title}" aria-label="${title}"></button>`;
+  $("#merlLanes").innerHTML = `<div class="lane"><span>Human labels</span><div class="tr" id="laneT">${merl.truth.map(x => bar(x, x.found ? "#3fd29a" : "#ff6b61", `Labelled pick ${x.t0.toFixed(1)} to ${x.t1.toFixed(1)} s, ${x.found ? "found" : "missed"}`)).join("")}</div></div>
+    <div class="lane"><span>TraceCart picks</span><div class="tr" id="laneP">${merl.pred.map(x => bar(x, x.matched ? "#4f8cff" : "#e0a23a", `TraceCart pick ${x.t0.toFixed(1)} to ${x.t1.toFixed(1)} s, ${x.matched ? "matches a label" : "no label"}`)).join("")}</div></div>`;
+  $("#laneT").appendChild(mPh1); $("#laneP").appendChild(mPh2);
+  document.querySelectorAll("#merlLanes button").forEach(b => b.onclick = () => { merlVideo.currentTime = Math.max(0, +b.dataset.t - 0.5); if (!reduceMotion) merlVideo.play(); });
+  const c = merl.counts;
+  const gaps = merl.pred.filter(p => p.taken_box).length;
+  $("#merlNow").textContent = `This video: ${c.tp} of ${c.tp + c.fn} labelled picks found, ${c.fp} extra. ${gaps} of ${merl.pred.length} picks left a visible gap on the shelf. ${merl.ms_per_frame} ms per frame on CPU.`;
+  $("#merlThr").style.left = `${Math.min(100, 100 * merlRep.params.on / 0.05)}%`;
+}
+frameLoop(merlVideo, (t) => {
+  if (!merl) return;
+  const dur = merl.signal[merl.signal.length - 1][0];
+  mPh1.style.left = mPh2.style.left = `${Math.min(100, 100 * t / dur)}%`;
+  const k = Math.min(merl.signal.length - 1, Math.max(0, Math.round(t * merl.fps)));
+  const m = merl.signal[k][1];
+  $("#merlMeter").style.width = `${Math.min(100, 100 * m / 0.05)}%`;
+  mctx.clearRect(0, 0, 920, 680);
+  const cur = merl.pred.find(p => t >= p.t0 - 0.05 && t <= p.t1 + 3.2);
+  const active = cur && t <= cur.t1;
+  mctx.beginPath(); merl.shelf_zone.forEach(([x, y], i) => i ? mctx.lineTo(x, y) : mctx.moveTo(x, y)); mctx.closePath();
+  if (active) { mctx.fillStyle = "rgba(79,140,255,.16)"; mctx.fill(); }
+  mctx.setLineDash([10, 7]); mctx.lineWidth = 3; mctx.strokeStyle = active ? "#4f8cff" : "#93a6b9"; mctx.stroke(); mctx.setLineDash([]);
+  label(mctx, "Shelf zone", merl.shelf_zone[0][0] + 6, merl.shelf_zone[0][1] + 26, "rgba(10,21,32,.85)");
+  if (cur) {
+    const pts = cur.path.filter((_, i) => cur.t0 + (cur.t1 - cur.t0) * i / Math.max(1, cur.path.length - 1) <= t);
+    if (pts.length > 1) {
+      mctx.strokeStyle = "#ffd166"; mctx.lineWidth = 4; mctx.beginPath(); pts.forEach(([x, y], i) => i ? mctx.lineTo(x, y) : mctx.moveTo(x, y)); mctx.stroke();
+      const [x, y] = pts[pts.length - 1]; mctx.fillStyle = "#ffd166"; mctx.beginPath(); mctx.arc(x, y, 8, 0, 7); mctx.fill();
+    }
+    const by = merl.shelf_zone[2][1] + 30;
+    if (!active && cur.taken_box) {
+      // the gap the product left on the shelf: before-vs-after comparison of the shelf
+      const [x1, y1, x2, y2] = cur.taken_box;
+      mctx.fillStyle = "rgba(255,107,97,.22)"; mctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+      mctx.lineWidth = 4; mctx.strokeStyle = "#ff6b61"; mctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+      label(mctx, "Item taken from here", x1, Math.max(22, y1 - 4), "#c4271f");
+    }
+    if (!active && cur.carry && cur.carry.length) {
+      // the hand and the item it holds, followed after leaving the shelf
+      const seen = cur.carry.filter(c => c[0] <= t);
+      if (seen.length) {
+        const ctr = c => [(c[1] + c[3]) / 2, (c[2] + c[4]) / 2];
+        const start = cur.taken_box ? [(cur.taken_box[0] + cur.taken_box[2]) / 2, (cur.taken_box[1] + cur.taken_box[3]) / 2] : ctr(seen[0]);
+        mctx.strokeStyle = "#ffd166"; mctx.lineWidth = 4; mctx.setLineDash([2, 8]); mctx.lineCap = "round";
+        mctx.beginPath(); mctx.moveTo(...start); seen.forEach(c => mctx.lineTo(...ctr(c))); mctx.stroke(); mctx.setLineDash([]);
+        const c = seen[seen.length - 1];
+        mctx.lineWidth = 4; mctx.strokeStyle = "#ffd166"; mctx.strokeRect(c[1], c[2], c[3] - c[1], c[4] - c[2]);
+        label(mctx, "Item in hand, followed", c[1], Math.min(670, c[4] + 24), "#7a5300");
+      }
+    }
+    if (active) label(mctx, `Hand in the shelf since ${cur.t0.toFixed(1)} s`, merl.shelf_zone[0][0] + 6, by, "#1f57e0");
+    else label(mctx, `Pick at ${cur.t1.toFixed(1)} s: ${cur.taken_box ? "item gone from the shelf" : "no gap visible, may be a touch"}`, merl.shelf_zone[0][0] + 6, by, cur.taken_box ? "#0b7a53" : "#9a5c00");
+  }
+  const lab = merl.truth.find(x => t >= x.t0 && t <= x.t1);
+  $("#merlOsd").textContent = `${t.toFixed(1)} s${lab ? ", human label: shopper at the shelf" : ""}`;
+});
+api("/api/proof/merl").then(rep => {
+  merlRep = rep;
+  const pe = rep.pick_time_error_s;
+  $("#merlTotals").innerHTML = `<div class="kpi">
+    <div><b>${Math.round(100 * rep.recall)}%</b>of ${rep.totals.tp + rep.totals.fn} labelled picks found</div>
+    <div><b>${Math.round(100 * rep.precision)}%</b>of TraceCart's picks match a label</div>
+    <div><b>${pe.median} s</b>median gap between our pick time and the label</div>
+    <div><b>${Math.round(100 * pe.within_1s)}%</b>of pick times within 1 s of the label</div></div>`;
+  $("#merlCaveat").textContent = rep.caveat;
+  $("#merlCredit").innerHTML = `MERL Shopping Dataset, Mitsubishi Electric Research Laboratories, <a href="${esc(rep.source)}" target="_blank" rel="noopener">source</a>. ${esc(rep.license)} ${esc(rep.method)}.`;
+  $("#merlVideos").innerHTML = rep.videos.map(v => `<button class="chip" data-v="${esc(v.video)}" aria-pressed="false">Shopper ${esc(v.video.split("_")[0])}: ${v.tp} of ${v.truth} found</button>`).join("");
+  document.querySelectorAll("#merlVideos .chip").forEach((b, i) => b.onclick = () => loadMerl(rep.videos[i]));
+  loadMerl(rep.videos[0]);
+}).catch(e => { $("#merlTotals").innerHTML = `<p class="err">${esc(e.message)}. Run scripts/merl_picks.py eval with the MERL videos in data/merl.</p>`; });
 
 /* Test rig */
 let rig = null;
@@ -581,7 +833,7 @@ const SYS = {
   "TraceCart v2 (ClockSync + session-close)": ["#0b7a53", "", "TraceCart, all fixes"],
 };
 const pct = r => r && r.rate != null ? (100 * r.rate).toFixed(1) + "%" : "n/a";
-api("/api/stress").then(rep => {
+Promise.all([api("/api/stress"), api("/api/stress/multiseed").catch(() => null)]).then(([rep, ms]) => {
   const R = rep.results, us = R["TraceCart v2 (ClockSync + session-close)"], typ = R["Timestamp window 10 s"];
   $("#benchLede").textContent = `${rep.n_sessions.toLocaleString("en-IN")} seeded shopping trips with ${rep.n_items.toLocaleString("en-IN")} items: honest shoppers, unscanned items, barcode swaps, poor video, network delays and phones with wrong clocks. Every system sees exactly the same trips.`;
   const st = (lbl, a, b, r) => `<div class="stat"><div class="lbl">${lbl}</div><div class="pair"><div class="them"><small>Detector + 10 s window</small><span>${a}</span></div><div><small>TraceCart</small><span>${b}</span></div></div><div class="ci">TraceCart 95% interval ${(100 * r.ci95[0]).toFixed(1)}% to ${(100 * r.ci95[1]).toFixed(1)}%, ${r.k} of ${r.n}</div></div>`;
@@ -592,9 +844,11 @@ api("/api/stress").then(rep => {
     + `<p class="tradeoff">The trade-off: TraceCart flags somewhat fewer unscanned items because it raises no alert when the video cannot prove the item went into the bag (${pct(us.abstain_rate)} of items). The window approach flags those too, and stops ${pct(typ.honest_shoppers_stopped)} of honest shoppers on the way.</p>`;
   $("#sweep").innerHTML = sweepSvg(rep.skew_sweep);
   $("#sweepKey").innerHTML = Object.values(SYS).map(([c, , n]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join("");
+  const span = (k, m) => { const r = ms && ms.results[k] && ms.results[k][m]; return r ? `<div class="sub">${(100 * r.seed_min).toFixed(1)} to ${(100 * r.seed_max).toFixed(1)}%</div>` : ""; };
   let t = `<thead><tr><th scope="col">System</th><th scope="col">Honest shoppers sent to review</th><th scope="col">Unscanned items flagged</th><th scope="col">Swaps flagged</th><th scope="col">No alert on unclear video</th></tr></thead><tbody>`;
-  Object.entries(R).forEach(([k, r]) => t += `<tr class="${k.startsWith("TraceCart v2") ? "us" : ""}"><td>${esc((SYS[k] || [, , k])[2])}</td><td>${pct(r.honest_shoppers_stopped)}</td><td>${pct(r.unscanned_items_flagged)}</td><td>${pct(r.barcode_swaps_flagged)}</td><td>${pct(r.abstain_rate)}</td></tr>`);
+  Object.entries(R).forEach(([k, r]) => t += `<tr class="${k.startsWith("TraceCart v2") ? "us" : ""}"><td>${esc((SYS[k] || [, , k])[2])}</td><td>${pct(r.honest_shoppers_stopped)}${span(k, "honest_shoppers_stopped")}</td><td>${pct(r.unscanned_items_flagged)}${span(k, "unscanned_items_flagged")}</td><td>${pct(r.barcode_swaps_flagged)}${span(k, "barcode_swaps_flagged")}</td><td>${pct(r.abstain_rate)}${span(k, "abstain_rate")}</td></tr>`);
   $("#systems").innerHTML = t + "</tbody>";
+  if (ms) $("#seedNote").textContent = `Big numbers: the main run of ${rep.n_sessions.toLocaleString("en-IN")} visits (seed ${rep.seed}). Small grey ranges: lowest to highest result over ${ms.seeds.length} further independent runs, ${ms.n_sessions.toLocaleString("en-IN")} visits and ${ms.n_items.toLocaleString("en-IN")} items in total. Every run uses a fresh random draw of shoppers.`;
   $("#assume").innerHTML = Object.entries(rep.assumptions).map(([k, v]) => `<li><b>${esc(k.replace(/_/g, " "))}</b>: ${esc(v)}</li>`).join("");
 }).catch(e => { $("#benchLede").innerHTML = `<span class="err">${esc(e.message)}. Generate the report with python -m tracecart.eval.stress</span>`; });
 function sweepSvg(sw) {

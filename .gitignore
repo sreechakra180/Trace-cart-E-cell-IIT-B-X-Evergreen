@@ -124,3 +124,10 @@ Antigravity/
 .venv-vision/
 data/real/
 data/models/
+data/coco/
+app/static/media/merl/
+data/merl/
+data/retailaction/
+deck/node_modules/
+deck/media/
+deck/TraceCart_Finals.pptx

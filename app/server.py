@@ -1126,3 +1126,39 @@ def proof_real():
     if not p.exists():
         raise HTTPException(status_code=404, detail="Run scripts/detect_real.py first")
     return FileResponse(str(p), media_type="application/json")
+
+
+def _json_file(path: Path, hint: str):
+    if not path.exists():
+        raise HTTPException(status_code=404, detail=hint)
+    return FileResponse(str(path), media_type="application/json")
+
+
+@app.get("/api/proof/corpus")
+def proof_corpus():
+    """Pooled evidence-gate results over every real video processed with YOLO."""
+    return _json_file(STATIC_DIR / "media" / "corpus.json", "Run scripts/build_corpus.py first")
+
+
+@app.get("/api/proof/calibration")
+def proof_calibration():
+    """Gate thresholds tested against human-labelled COCO boxes."""
+    return _json_file(BASE_DIR / "reports" / "gate_calibration_coco.json", "Run scripts/calibrate_gate_coco.py first")
+
+
+@app.get("/api/stress/multiseed")
+def stress_multiseed():
+    """Stress benchmark repeated over independent seeds (simulated)."""
+    return _json_file(BASE_DIR / "reports" / "stress_multiseed.json", "Run scripts/stress_multiseed.py first")
+
+
+@app.get("/api/proof/degradation")
+def proof_degradation():
+    """Detector on labelled photos darkened, over-exposed and blurred past the gate's thresholds."""
+    return _json_file(BASE_DIR / "reports" / "gate_degradation_coco.json", "Run scripts/degrade_test_coco.py first")
+
+
+@app.get("/api/proof/merl")
+def proof_merl():
+    """Pick detection on MERL Shopping test videos, scored against human labels."""
+    return _json_file(BASE_DIR / "reports" / "merl_picks.json", "Run scripts/merl_picks.py eval first")
