@@ -131,3 +131,6 @@ data/retailaction/
 deck/node_modules/
 deck/media/
 deck/TraceCart_Finals.pptx
+node_modules/
+*.db
+*.tmp

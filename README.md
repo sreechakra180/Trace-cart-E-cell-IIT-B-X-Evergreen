@@ -1,5 +1,20 @@
 # TraceCart — Mobile Scan & Go Reconciliation Engine
 
+<!-- demo:start -->
+[![Watch the demo of TraceCart: Scan and Go Reconciliation](https://sreechakra180.github.io/project-videos/trace-cart-e-cell-iit-b-x-evergreen/thumb.jpg)](https://sreechakra180.github.io/project-videos/trace-cart-e-cell-iit-b-x-evergreen/)
+
+**[Watch the video](https://sreechakra180.github.io/project-videos/trace-cart-e-cell-iit-b-x-evergreen/)** (3:04, AI voice) · **[MP4 file](https://sreechakra180.github.io/project-videos/trace-cart-e-cell-iit-b-x-evergreen/video.mp4)** · [Architecture](./ARCHITECTURE.md) · [Narration script](./DEMO_SCRIPT.md)
+
+**Status:** Completed - live tested locally; benchmark figures are simulated
+
+**Known limits**
+
+- Headline error rates come from 3,000 simulated sessions, not a store pilot
+- Scan feeds paired with real video are synthetic
+- The /legacy page is an old design mock-up, not engine output
+<!-- demo:end -->
+
+
 [![CI](https://github.com/Team-Samanvaya/tracecart/actions/workflows/ci.yml/badge.svg)](https://github.com/Team-Samanvaya/tracecart/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -223,6 +238,8 @@ python scripts/build_corpus.py
 python scripts/merl_picks.py tune 1_1 2_1 3_1
 python scripts/merl_picks.py eval 27_1 28_1 29_1 30_1 31_1 32_1 33_1 34_1
 python scripts/merl_items.py 27_1 28_1 29_1 30_1 31_1 32_1 33_1 34_1   # where each item was taken from, and the item followed in hand (run after eval)
+# live camera demo: open http://localhost:8000/live, point a webcam down at a table (left half shelf, right half cart)
+# without a webcam: python scripts/make_live_test_video.py, then http://localhost:8000/live?src=/static/media/live_test.mp4
 # pitch deck: videos with overlays burned in, then the animated deck (needs the server running for the rig clip)
 python scripts/render_deck_videos.py
 cd deck && npm install && node build_deck.js && cd .. && python deck/animate.py deck/TraceCart_Finals.pptx

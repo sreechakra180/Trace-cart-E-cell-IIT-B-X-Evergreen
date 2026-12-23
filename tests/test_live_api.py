@@ -144,3 +144,11 @@ def test_merl_pick_detection_scored_on_test_split():
     assert t["tp"] + t["fn"] > 0 and 0 <= m["precision"] <= 1 and 0 <= m["recall"] <= 1
     # Tuned on training subjects only; every scored video is from the test split (subjects 27-41).
     assert all(27 <= int(v["video"].split("_")[0]) <= 41 for v in m["videos"])
+
+
+def test_live_camera_page_is_served_and_camera_allowed():
+    """The live camera demo is served, and the security headers let this site use the camera."""
+    r = client.get("/live")
+    assert r.status_code == 200
+    assert "Move an item from the shelf to the cart" in r.text
+    assert "camera=(self)" in r.headers["permissions-policy"]

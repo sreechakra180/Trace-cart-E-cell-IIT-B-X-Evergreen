@@ -88,7 +88,7 @@ async def security_headers_middleware(request: Request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
-    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=()")
     response.headers.setdefault(
         "Content-Security-Policy",
         "default-src 'self' https: data: 'unsafe-inline' 'unsafe-eval'; "
@@ -424,6 +424,12 @@ def get_index():
     if live_file.exists():
         return FileResponse(str(live_file), headers={"Cache-Control": "no-cache"})
     return get_legacy_index()
+
+
+@app.get("/live")
+def get_live_camera():
+    """Live camera demo: left half of the view is the shelf, right half the cart."""
+    return FileResponse(str(STATIC_DIR / "live.html"), headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/legacy")

@@ -109,6 +109,39 @@ function timeline(s) {
   s.addNotes("Same basket. ClockSync lets every plausible item-scan pair vote for a time shift. Minus 15 seconds explains all three items, so we correct and everything matches. Honest shoppers sent to review: 29 percent becomes 0.7 percent. Safety rules: at least two items must agree, only compatible products vote, and the offset is logged in every packet so an auditor can check it.");
 }
 
+// ---------- Architecture ----------
+{
+  const s = pres.addSlide(); s.background = { color: WHITE };
+  title(s, "Architecture: camera to decision in one store box");
+  const card = (x, y, w, h, head, body, color, name, fill = CONCRETE) => {
+    box(s, { x, y, w, h, fill: { color: fill }, objectName: name + "_bg" });
+    T(s, head, { x: x + 0.15, y: y + 0.1, w: w - 0.3, h: 0.4, fontSize: 15, bold: true, color, objectName: name + "_h" });
+    if (body) T(s, body, { x: x + 0.15, y: y + 0.48, w: w - 0.3, h: h - 0.55, fontSize: 12, color: INK, objectName: name + "_b" });
+  };
+  const arrow = (x, y, w, h, name) => s.addShape(pres.shapes.LINE, { x, y, w, h, line: { color: MUTED, width: 2, endArrowType: "triangle" }, objectName: name });
+  // column labels
+  [["Inputs", 0.6], ["Edge box in the store (CPU)", 3.2], ["Reconciliation engine", 7.75], ["Output", 10.75]].forEach(([t, x], i) =>
+    T(s, t, { x, y: 1.5, w: i === 1 ? 4.1 : 2.0, h: 0.35, fontSize: 13, bold: true, color: MUTED, objectName: `a${i + 1}_col` }));
+  card(0.6, 1.95, 2.2, 1.6, "Ceiling cameras", "The store's existing CCTV, looking down at shelves and the bag zone", SIGNAL, "a1_cam");
+  card(0.6, 4.35, 2.2, 1.6, "Scan & Go app", "Scan log: barcode + time on the shopper's phone clock", WAIT, "a1_phone");
+  const steps = [["1  Frames", "Sample about 15 fps"], ["2  Detect + track", "YOLOv8n + ByteTrack for items and people; OpenCV MOG2 motion in the shelf zone"],
+    ["3  Events", "Pick: item leaves the shelf. Bag: same track enters the bag zone"], ["4  Evidence gate", "People in view, track length, confidence, continuity, light, sharpness"]];
+  steps.forEach(([h, b], i) => card(3.2, 1.95 + i * 1.02, 4.1, 0.92, h, b, INK, `a2_s${i}`, "DCE6F7"));
+  card(7.75, 1.95, 2.6, 1.15, "ClockSync", "Votes on each phone's clock offset", SIGNAL, "a3_cs");
+  card(7.75, 3.2, 2.6, 1.3, "Matcher", "Hungarian assignment, product check, 'leave unmatched' option", SIGNAL, "a3_m");
+  card(7.75, 4.6, 2.6, 1.35, "Session close", "Late scans count as paid (R14); short basket gives a gentle check (R24)", SIGNAL, "a3_sc");
+  pill(s, "MATCHED", { x: 10.75, y: 1.95, w: 2.0, h: 0.5, fill: { color: OK }, objectName: "a4_m" });
+  pill(s, "REVIEW", { x: 10.75, y: 2.55, w: 2.0, h: 0.5, fill: { color: BAD }, objectName: "a4_r" });
+  pill(s, "ABSTAIN", { x: 10.75, y: 3.15, w: 2.0, h: 0.5, fill: { color: WAIT }, objectName: "a4_a" });
+  card(10.75, 3.85, 2.0, 2.1, "Evidence packet", "Clip, rule ID, clock offset, scores. To the staff tablet or a dashboard", OK, "a4_ep");
+  arrow(2.8, 2.75, 0.4, 0, "a1_ar1");
+  arrow(7.3, 3.4, 0.45, 0, "a2_ar2");
+  arrow(2.8, 5.15, 4.95, 0, "a1_ar3");
+  arrow(10.35, 3.4, 0.4, 0, "a3_ar4");
+  caption(s, "Measured on a laptop CPU: decision engine about 1.5 ms per basket; shelf-motion pipeline about 11 ms per frame. No GPU needed for the decision side.");
+  s.addNotes("Left to right. Inputs: the store's existing ceiling cameras, and the Scan and Go scan log. The edge box samples frames, detects and tracks items with YOLOv8n and ByteTrack, watches motion inside the shelf zone with OpenCV, and turns tracks into two events: pick and bag. Every event passes the evidence gate. The reconciliation engine corrects the phone clock with ClockSync, matches items to scans with a Hungarian assignment that is allowed to leave an item unmatched, and reconciles at session close. Output: matched, review or abstain, with an evidence packet.");
+}
+
 // ---------- 5. How it works (rig video) ----------
 {
   const s = pres.addSlide(); s.background = { color: NIGHT };
@@ -156,6 +189,29 @@ function timeline(s) {
     { x: 7.5, y: 4.5, w: 5.2, h: 1.5, fontSize: 15, color: INK, objectName: "a4_t" });
   caption(s, "1,500 hand-labelled COCO photos with grocery and bag objects, 6,403 human boxes, YOLOv8n. Labelled photos, not store CCTV: this calibrates the gate's thresholds.");
   s.addNotes("Our gate checks people in view, track length, detector confidence, continuity, light and sharpness. We tested the thresholds on hand-labelled photos: above our confidence line, detections are right 76 percent of the time, just below it only 42. And when we darken or blur photos past our light and sharpness limits, the detector misses most items, which would look like unscanned items. So below the line TraceCart abstains instead of accusing.");
+}
+
+// ---------- Deployment (concept renders) ----------
+{
+  const s = pres.addSlide(); s.background = { color: NIGHT };
+  title(s, "Deployment: software on hardware the store already has", true);
+  const shots = [["concept_overhead.jpg", "Ceiling camera view: shelf zone, the gap the item left, the item in hand"],
+    ["concept_shopper.jpg", "Shopper scans on their phone; the camera follows the item into the bag"],
+    ["concept_edgebox.jpg", "One fanless edge box next to the store's network switch"]];
+  shots.forEach(([f, c], i) => {
+    const x = 0.6 + i * 4.1;
+    s.addImage({ path: M(f), x, y: 1.65, w: 3.9, h: 2.194, objectName: `a${i + 1}_img` });
+    T(s, c, { x, y: 3.95, w: 3.9, h: 0.7, fontSize: 14, color: "CADCF0", objectName: `a${i + 1}_c` });
+  });
+  const bom = [["Cameras", "Existing ceiling CCTV (RTSP), one view per aisle end and one over the bag zone"],
+    ["Edge box", "One fanless mini-PC per store; GPU optional, only if detection runs at many fps"],
+    ["Integration", "Reads the Scan & Go scan log; sends packets to the staff tablet or a dashboard"]];
+  bom.forEach(([h, d], i) => {
+    T(s, h, { x: 0.6 + i * 4.1, y: 4.85, w: 3.9, h: 0.4, fontSize: 18, bold: true, color: WHITE, objectName: `a4_h${i}` });
+    T(s, d, { x: 0.6 + i * 4.1, y: 5.3, w: 3.8, h: 1.0, fontSize: 14, color: PALE, objectName: `a4_d${i}` });
+  });
+  caption(s, "AI-generated concept renders of a deployment, not photos of installed hardware. The working build is the software shown on the other slides.", true);
+  s.addNotes("This is how it would be deployed. These are concept renders, not photos: say so. The point is that TraceCart is software. It uses the store's existing ceiling cameras, one fanless edge box per store, and the Scan and Go scan log that the store already has. No smart carts, no shelf sensors.");
 }
 
 // ---------- 8. Features ----------

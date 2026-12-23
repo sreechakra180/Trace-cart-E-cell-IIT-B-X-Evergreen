@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TraceCart live camera</title>
+<style>
+  @font-face { font-family: "Plex"; src: url("/static/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Plex"; src: url("/static/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+  @font-face { font-family: "Plex Cond"; src: url("/static/fonts/ibm-plex-sans-condensed-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  :root { --night: #0a1520; --panel: #10202f; --line: #1f3347; --text: #e6edf3; --muted: #93a6b9;
+          --signal: #4f8cff; --ok: #3fd29a; --okd: #0b7a53; --bad: #ff6b61; --badd: #c4271f; --wait: #f2b84b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--night); color: var(--text); font: 15px/1.5 "Plex", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 24px; border-bottom: 1px solid var(--line); }
+  header b { font: 700 20px "Plex Cond", sans-serif; }
+  header a { color: var(--muted); text-decoration: none; margin-left: auto; }
+  header a:hover, header a:focus-visible { color: var(--text); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; padding: 20px 24px; max-width: 1500px; margin: 0 auto; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  h1 { font: 700 28px/1.15 "Plex Cond", sans-serif; margin: 0 0 4px; }
+  .lede { color: var(--muted); margin: 0 0 14px; max-width: 70ch; }
+  .stage { position: relative; background: #000; border-radius: 8px; overflow: hidden; aspect-ratio: 16 / 9; }
+  #view { width: 100%; height: 100%; display: block; object-fit: contain; }
+  #video { display: none; }
+  .status { position: absolute; left: 12px; bottom: 12px; background: rgba(10,21,32,.85); padding: 6px 12px; border-radius: 6px; font-weight: 600; }
+  .status i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); margin-right: 8px; }
+  .status.ready i { background: var(--ok); } .status.busy i { background: var(--wait); }
+  .start { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; background: rgba(10,21,32,.9); padding: 24px; }
+  .start[hidden] { display: none; }
+  .start ol { text-align: left; color: var(--muted); max-width: 52ch; }
+  button, select { font: 600 14px "Plex", sans-serif; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 8px 14px; cursor: pointer; }
+  button:hover { border-color: var(--signal); }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+  button.primary { background: var(--signal); border-color: var(--signal); color: #fff; }
+  .toast { position: absolute; top: 14px; right: 14px; display: flex; gap: 12px; align-items: center; padding: 10px 14px 10px 10px; border-radius: 8px;
+           background: var(--okd); color: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.4); transform: translateY(-140%); transition: transform .25s ease; max-width: 60%; }
+  .toast.show { transform: translateY(0); }
+  .toast.warn { background: #7a5300; } .toast.bad { background: var(--badd); }
+  .toast img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; background: #000; }
+  .toast b { display: block; font-size: 18px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-top: 12px; color: var(--muted); }
+  .controls label { display: flex; gap: 6px; align-items: center; }
+  aside { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; align-self: start; }
+  aside h2 { font: 700 20px "Plex Cond", sans-serif; margin: 0 0 4px; }
+  .cart { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 10px; }
+  .cart li { display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; align-items: center; background: var(--night); border-radius: 6px; padding: 8px; }
+  .cart img { width: 56px; height: 56px; object-fit: cover; border-radius: 4px; background: #000; }
+  .cart small { color: var(--muted); display: block; }
+  .pill { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; }
+  .pill.wait { background: rgba(242,184,75,.18); color: var(--wait); } .pill.ok { background: rgba(63,210,154,.18); color: var(--ok); }
+  .pill.bad { background: rgba(255,107,97,.18); color: var(--bad); }
+  .empty { color: var(--muted); }
+  .log { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; color: var(--muted); font-size: 13px; max-height: 180px; overflow: auto; }
+  .log div { padding: 2px 0; }
+  .result { margin-top: 12px; padding: 12px; border-radius: 6px; background: var(--night); }
+  .result[hidden] { display: none; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+</head>
+<body>
+<header><b>TraceCart</b><span style="color:var(--muted)">Live camera</span><a href="/">Back to the console</a></header>
+<main>
+  <section>
+    <h1>Move an item from the shelf to the cart</h1>
+    <p class="lede">Point a camera straight down at a table. The left half is the shelf, the right half is the cart. TraceCart watches where the hand moves and compares the table before and after, so it knows what left the shelf and what landed in the cart.</p>
+    <div class="stage">
+      <canvas id="view" width="960" height="540" aria-label="Camera view with the shelf and cart zones"></canvas>
+      <video id="video" muted playsinline></video>
+      <div class="status" id="status" role="status"><i></i><span>Camera off</span></div>
+      <div class="toast" id="toast" role="alert"><img id="toastImg" alt=""><div><b id="toastTitle"></b><span id="toastText"></span></div></div>
+      <div class="start" id="start">
+        <div>
+          <h2 style="margin:0 0 8px">Set up the camera</h2>
+          <ol>
+            <li>Mount a phone or webcam looking straight down at a table.</li>
+            <li>Put a few items on the left half. Leave the right half empty.</li>
+            <li>Keep your hands out of view for 2 seconds while it learns the table.</li>
+          </ol>
+          <div class="row" style="justify-content:center">
+            <select id="camSel" aria-label="Camera"><option value="">Default camera</option></select>
+            <button class="primary" id="startBtn">Start camera</button>
+          </div>
+          <p id="camErr" style="color:var(--bad)"></p>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <label><input type="checkbox" id="mirror"> Mirror image</label>
+      <label><input type="checkbox" id="swap"> Shelf on the right</label>
+      <label>Sensitivity <input type="range" id="sens" min="0.5" max="2" step="0.1" value="1"></label>
+      <button id="relearn">Re-learn the table</button>
+    </div>
+  </section>
+  <aside>
+    <h2>Cart</h2>
+    <div class="empty" id="empty">Nothing in the cart yet.</div>
+    <ul class="cart" id="cart"></ul>
+    <div class="row">
+      <button id="checkout" class="primary">Checkout</button>
+      <button id="reset">New basket</button>
+    </div>
+    <div class="result" id="result" hidden></div>
+    <div class="log" id="log" aria-live="polite"></div>
+  </aside>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const video = $("#video"), view = $("#view"), vctx = view.getContext("2d");
+const proc = document.createElement("canvas"), pctx = proc.getContext("2d", { willReadFrequently: true });
+const full = document.createElement("canvas"), fctx = full.getContext("2d");
+const mask = document.createElement("canvas"), mctx = mask.getContext("2d");
+
+const PW = 192;               // processing width
+let PH = 108;
+const MOTION_T = 22;          // grey-level change between frames that counts as motion
+const CHANGE_T = 30;          // grey-level change between before/after that counts as "the table changed"
+const CELL = 6;               // cell size (processing px) for finding changed regions
+
+let prev = null, stable = null, learnQuietMs = 0, lastT = 0;
+let episode = null, quietMs = 0, marks = [], cart = [], nextId = 1;
+const DEBUG = new URLSearchParams(location.search).has("debug"); window._dbg = [];
+
+const settings = () => ({ mirror: $("#mirror").checked, swap: $("#swap").checked, sens: +$("#sens").value });
+const shelfRange = () => settings().swap ? [PW / 2, PW] : [0, PW / 2];
+const cartRange = () => settings().swap ? [0, PW / 2] : [PW / 2, PW];
+const inRange = (x, r) => x >= r[0] && x < r[1];
+
+function setStatus(text, kind) { const s = $("#status"); s.className = "status " + (kind || ""); s.querySelector("span").textContent = text; }
+function log(text) { const d = document.createElement("div"); d.textContent = `${new Date().toLocaleTimeString()}  ${text}`; $("#log").prepend(d); }
+
+// ---------- camera ----------
+async function listCams() {
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+    $("#camSel").innerHTML = devs.map((d, i) => `<option value="${d.deviceId}">${d.label || "Camera " + (i + 1)}</option>`).join("") || '<option value="">Default camera</option>';
+  } catch (e) { /* keep default */ }
+}
+async function start() {
+  $("#camErr").textContent = "";
+  const src = new URLSearchParams(location.search).get("src");
+  try {
+    if (src) { video.src = src; video.loop = true; }
+    else {
+      const id = $("#camSel").value;
+      video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { deviceId: id ? { exact: id } : undefined, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      listCams();
+    }
+    await video.play();
+  } catch (e) {
+    $("#camErr").textContent = `Camera did not start: ${e.message}. Allow camera access in the browser's address bar and try again.`;
+    return;
+  }
+  const w = video.videoWidth || 1280, h = video.videoHeight || 720;
+  PH = Math.round(PW * h / w); proc.width = PW; proc.height = PH; mask.width = PW; mask.height = PH;
+  view.width = 960; view.height = Math.round(960 * h / w); full.width = w; full.height = h;
+  $(".stage").style.aspectRatio = `${w} / ${h}`;
+  $("#start").hidden = true; relearn();
+  if (src) { fileMode = true; runFile(); } else requestAnimationFrame(loop);
+}
+
+function draw(ctx, W, H) {
+  ctx.save();
+  if (settings().mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(video, 0, 0, W, H); ctx.restore();
+}
+
+function grey() {
+  pctx.filter = "blur(1px)"; draw(pctx, PW, PH); pctx.filter = "none";
+  // keep colour: a hand can have the same brightness as the table but a different colour
+  const d = pctx.getImageData(0, 0, PW, PH).data, g = new Int16Array(PW * PH * 3);
+  for (let i = 0, j = 0; i < PW * PH; i++, j += 4) { g[i * 3] = d[j]; g[i * 3 + 1] = d[j + 1]; g[i * 3 + 2] = d[j + 2]; }
+  return g;
+}
+// how different pixel i is between two frames: the biggest change across red, green and blue
+function delta(a, b, i) {
+  const k = i * 3;
+  return Math.max(Math.abs(a[k] - b[k]), Math.abs(a[k + 1] - b[k + 1]), Math.abs(a[k + 2] - b[k + 2]));
+}
+
+function relearn() { stable = null; learnQuietMs = 0; episode = null; prev = null; setStatus("Learning the table: keep hands out", "busy"); }
+
+// ---------- changed region between two still frames, inside one zone ----------
+function changedRegion(a, b, range) {
+  const cw = Math.ceil(PW / CELL), ch = Math.ceil(PH / CELL), cnt = new Uint16Array(cw * ch);
+  for (let y = 0; y < PH; y++) for (let x = Math.floor(range[0]); x < range[1]; x++) {
+    const i = y * PW + x; if (delta(a, b, i) > CHANGE_T) cnt[Math.floor(y / CELL) * cw + Math.floor(x / CELL)]++;
+  }
+  const on = new Uint8Array(cw * ch), need = CELL * CELL * 0.3;
+  let total = 0;
+  for (let k = 0; k < on.length; k++) if (cnt[k] > need) { on[k] = 1; total++; }
+  // largest 4-connected group of changed cells
+  let best = null; const seen = new Uint8Array(on.length);
+  for (let k = 0; k < on.length; k++) {
+    if (!on[k] || seen[k]) continue;
+    const q = [k]; seen[k] = 1; let n = 0, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+    while (q.length) {
+      const c = q.pop(), cx = c % cw, cy = (c / cw) | 0; n++;
+      x0 = Math.min(x0, cx); y0 = Math.min(y0, cy); x1 = Math.max(x1, cx); y1 = Math.max(y1, cy);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx, ny = cy + dy, nk = ny * cw + nx;
+        if (nx >= 0 && ny >= 0 && nx < cw && ny < ch && on[nk] && !seen[nk]) { seen[nk] = 1; q.push(nk); }
+      }
+    }
+    if (!best || n > best.n) best = { n, box: [x0 * CELL, y0 * CELL, (x1 + 1) * CELL, (y1 + 1) * CELL] };
+  }
+  const zoneCells = ((range[1] - range[0]) / CELL) * ch;
+  return { region: best && best.n >= 2 ? best : null, frac: total / zoneCells };
+}
+
+// ---------- the decision when the hand has left ----------
+function settle(after) {
+  const ep = episode; episode = null;
+  const S = changedRegion(stable, after, shelfRange()), C = changedRegion(stable, after, cartRange());
+  if (S.frac > 0.45 && C.frac > 0.45) { log("The light changed: re-learned the table"); stable = after; return; }
+  draw(fctx, full.width, full.height);
+  const sum = (k) => ep.frames.reduce((a, f) => a + f[k], 0);
+  const when = (k) => ep.frames.reduce((a, f) => a + f.t * f[k], 0) / Math.max(1e-9, sum(k));
+  const shelfMoved = sum("s") > 0.05, cartMoved = sum("c") > 0.05;
+  const dirShelfToCart = when("s") <= when("c");
+  const s = S.region, c = C.region;
+  if (DEBUG) log(`dbg t=${video.currentTime.toFixed(1)} S=${S.frac.toFixed(3)}${s ? "+" : ""} C=${C.frac.toFixed(3)}${c ? "+" : ""} sumS=${sum("s").toFixed(2)} sumC=${sum("c").toFixed(2)} dir=${dirShelfToCart}`);
+  if (c && (s || shelfMoved) && dirShelfToCart) {
+    const item = { id: nextId++, box: c.box, thumb: thumb(c.box), t: new Date(), scanned: false };
+    cart.push(item); renderCart();
+    marks = [{ box: s && s.box, kind: "taken", until: clock + 3000 }, { box: c.box, kind: "added", until: clock + 3000 }];
+    toast("Added to cart", `Item ${item.id} moved from the shelf to the cart${s ? "" : " (shelf gap not visible)"}`, item.thumb, "");
+    log(`Item ${item.id} added to the cart`); beep(880);
+  } else if (c && (s || shelfMoved) && !dirShelfToCart) {
+    const hit = cart.map((it) => [it, overlap(it.box, c.box)]).sort((a, b) => b[1] - a[1])[0];
+    if (hit && hit[1] > 0) { cart = cart.filter((it) => it !== hit[0]); renderCart(); toast("Removed from cart", `Item ${hit[0].id} went back to the shelf`, hit[0].thumb, "warn"); log(`Item ${hit[0].id} removed from the cart`); }
+    else { toast("Something left the cart", "It was not a tracked item", thumb(c.box), "warn"); }
+    marks = [{ box: c.box, kind: "taken", until: clock + 3000 }];
+  } else if (c) {
+    toast("Not from the shelf", "Something appeared in the cart without leaving the shelf. Not added.", thumb(c.box), "bad");
+    marks = [{ box: c.box, kind: "odd", until: clock + 3000 }]; log("Item appeared in the cart from outside the shelf: not added"); beep(220);
+  } else if (s) {
+    toast("Taken from the shelf", cartMoved ? "Not seen landing in the cart yet" : "Still in the hand, or put back somewhere else", thumb(s.box), "warn");
+    marks = [{ box: s.box, kind: "taken", until: clock + 3000 }]; log("Item taken from the shelf, not in the cart");
+  } else {
+    log("Touched, nothing moved");
+  }
+  stable = after;
+}
+
+const overlap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+function thumb(box) {
+  const k = full.width / PW, pad = 0.2, [x0, y0, x1, y1] = box, w = (x1 - x0) * k, h = (y1 - y0) * k;
+  const t = document.createElement("canvas"); t.width = 128; t.height = 128;
+  const sx = Math.max(0, x0 * k - w * pad), sy = Math.max(0, y0 * k - h * pad);
+  t.getContext("2d").drawImage(full, sx, sy, Math.min(full.width - sx, w * (1 + 2 * pad)), Math.min(full.height - sy, h * (1 + 2 * pad)), 0, 0, 128, 128);
+  return t.toDataURL("image/jpeg", 0.8);
+}
+let toastTimer;
+function toast(title, text, img, kind) {
+  const t = $("#toast"); t.className = "toast show " + kind; $("#toastTitle").textContent = title; $("#toastText").textContent = text;
+  $("#toastImg").src = img || ""; $("#toastImg").hidden = !img; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 3500);
+}
+let audio;
+function beep(f) { try { audio = audio || new AudioContext(); const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.value = 0.08; o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + 0.15); } catch (e) { /* no sound */ } }
+
+// ---------- cart and checkout ----------
+function renderCart() {
+  $("#empty").hidden = cart.length > 0;
+  $("#cart").innerHTML = cart.map((it) => `<li><img src="${it.thumb}" alt="Item ${it.id}"><div><b>Item ${it.id}</b><small>added ${it.t.toLocaleTimeString()}</small></div>
+    ${it.scanned ? '<span class="pill ok">Scanned</span>' : `<button data-scan="${it.id}">Scan</button>`}</li>`).join("");
+  document.querySelectorAll("[data-scan]").forEach((b) => b.onclick = () => { const it = cart.find((x) => x.id === +b.dataset.scan); it.scanned = true; renderCart(); log(`Phone scanned item ${it.id}`); });
+}
+$("#checkout").onclick = () => {
+  const r = $("#result"); r.hidden = false;
+  if (!cart.length) { r.innerHTML = "Cart is empty."; return; }
+  const bad = cart.filter((it) => !it.scanned);
+  r.innerHTML = `<b>${bad.length ? `REVIEW: ${bad.length} item${bad.length > 1 ? "s in the cart were" : " in the cart was"} never scanned` : "MATCHED: every item in the cart was scanned"}</b>
+    <ul class="cart">${cart.map((it) => `<li><img src="${it.thumb}" alt=""><div><b>Item ${it.id}</b><small>${it.scanned ? "seen and scanned" : "seen going into the cart, no scan"}</small></div>
+    <span class="pill ${it.scanned ? "ok" : "bad"}">${it.scanned ? "MATCHED" : "REVIEW"}</span></li>`).join("")}</ul>
+    <small style="color:var(--muted)">${bad.length ? "A staff member checks the basket gently, with these snapshots as evidence." : "The shopper walks out, no alert."}</small>`;
+};
+$("#reset").onclick = () => { cart = []; nextId = 1; renderCart(); $("#result").hidden = true; log("New basket"); };
+$("#relearn").onclick = relearn;
+$("#startBtn").onclick = start;
+["mirror", "swap"].forEach((id) => $("#" + id).onchange = relearn);
+
+// ---------- main loop ----------
+let clock = 0, fileMode = false;
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (video.readyState < 2 || now - lastT < 60) return;
+  tick(now);
+}
+// File mode: step through the clip frame by frame (15 per second), so results never depend on how fast the browser draws.
+async function runFile() {
+  video.pause(); let t = 0, base = 0;
+  for (;;) {
+    video.currentTime = t;
+    await new Promise((r) => video.addEventListener("seeked", r, { once: true }));
+    tick(base + t * 1000);
+    t += 1 / 15;
+    if (t >= video.duration) { t = 0; base += video.duration * 1000 + 1000; relearn(); $("#reset").onclick(); }
+    await new Promise((r) => setTimeout(r, 30));
+  }
+}
+function tick(now) {
+  clock = now;
+  const dt = lastT ? now - lastT : 60; lastT = now;
+  const g = grey(), sens = settings().sens;
+  const sR = shelfRange(), cR = cartRange();
+  let ms = 0, mc = 0, sx = 0, sy = 0, n = 0;
+  const md = mctx.createImageData(PW, PH);
+  if (prev) for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+    const i = y * PW + x;
+    if (delta(g, prev, i) > MOTION_T) {
+      if (inRange(x, sR)) ms++; else mc++;
+      sx += x; sy += y; n++; md.data[i * 4] = 255; md.data[i * 4 + 1] = 209; md.data[i * 4 + 2] = 102; md.data[i * 4 + 3] = 150;
+    }
+  }
+  prev = g;
+  if (DEBUG) window._dbg.push([+(video.currentTime.toFixed(2)), ms, mc, !!stable, !!episode]);
+  const half = PW / 2 * PH, fs = ms / half, fc = mc / half, ON = 0.012 / sens, OFF = 0.004 / sens;
+
+  if (!stable) {
+    learnQuietMs = Math.max(fs, fc) < OFF ? learnQuietMs + dt : 0;
+    if (learnQuietMs > 1500) { stable = g; setStatus("Ready: move an item from the shelf to the cart", "ready"); log("Table learned"); }
+  } else if (!episode) {
+    if (Math.max(fs, fc) > ON) { episode = { frames: [], path: [] }; quietMs = 0; }
+  }
+  if (episode) {
+    episode.frames.push({ t: now, s: fs, c: fc });
+    if (n > 20) episode.path.push([sx / n, sy / n]);
+    setStatus(fs >= fc ? "Hand at the shelf" : "Hand at the cart", "busy");
+    quietMs = Math.max(fs, fc) < OFF ? quietMs + dt : 0;
+    if (quietMs > 700) { settle(g); setStatus("Ready: move an item from the shelf to the cart", "ready"); }
+  }
+
+  // ---------- drawing ----------
+  const W = view.width, H = view.height, k = W / PW;
+  draw(vctx, W, H);
+  mctx.putImageData(md, 0, 0); vctx.imageSmoothingEnabled = false; vctx.drawImage(mask, 0, 0, W, H); vctx.imageSmoothingEnabled = true;
+  const zone = (r, color, fill, text) => {
+    vctx.fillStyle = fill; vctx.fillRect(r[0] * k, 0, (r[1] - r[0]) * k, H);
+    vctx.setLineDash([10, 7]); vctx.lineWidth = 3; vctx.strokeStyle = color; vctx.strokeRect(r[0] * k + 4, 4, (r[1] - r[0]) * k - 8, H - 8); vctx.setLineDash([]);
+    tag(text, r[0] * k + 14, 36, color);
+  };
+  zone(sR, "#4f8cff", episode && fs >= fc ? "rgba(79,140,255,.14)" : "rgba(79,140,255,.04)", "Shelf");
+  zone(cR, "#3fd29a", episode && fc > fs ? "rgba(63,210,154,.14)" : "rgba(63,210,154,.04)", "Cart");
+  if (episode && episode.path.length > 1) {
+    vctx.strokeStyle = "#ffd166"; vctx.lineWidth = 4; vctx.beginPath();
+    episode.path.forEach(([x, y], i) => i ? vctx.lineTo(x * k, y * k) : vctx.moveTo(x * k, y * k)); vctx.stroke();
+  }
+  marks = marks.filter((m) => m.until > now);
+  for (const m of marks) {
+    if (!m.box) continue;
+    const [x0, y0, x1, y1] = m.box.map((v) => v * k), col = m.kind === "added" ? "#3fd29a" : m.kind === "odd" ? "#ff6b61" : "#ff6b61";
+    vctx.lineWidth = 4; vctx.strokeStyle = col; vctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    tag(m.kind === "added" ? "Added to cart" : m.kind === "odd" ? "Not from the shelf" : "Taken from here", x0, Math.max(28, y0 - 8), m.kind === "added" ? "#0b7a53" : "#c4271f");
+  }
+}
+function tag(text, x, y, bg) {
+  vctx.font = "600 18px Plex, sans-serif"; const w = vctx.measureText(text).width;
+  vctx.fillStyle = bg; vctx.fillRect(x - 6, y - 20, w + 12, 28); vctx.fillStyle = "#fff"; vctx.fillText(text, x, y);
+}
+renderCart();
+if (new URLSearchParams(location.search).get("src")) start();
+</script>
+</body>
+</html>
