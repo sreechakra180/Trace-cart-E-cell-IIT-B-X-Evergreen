@@ -3,7 +3,7 @@
 <!-- demo:start -->
 [![Watch the demo of TraceCart: Scan and Go Reconciliation](https://sreechakra180.github.io/project-videos/trace-cart-e-cell-iit-b-x-evergreen/thumb.jpg)](https://sreechakra180.github.io/project-videos/trace-cart-e-cell-iit-b-x-evergreen/)
 
-**[Watch the video](https://sreechakra180.github.io/project-videos/trace-cart-e-cell-iit-b-x-evergreen/)** (3:04, AI voice) · **[MP4 file](https://sreechakra180.github.io/project-videos/trace-cart-e-cell-iit-b-x-evergreen/video.mp4)** · [Architecture](./ARCHITECTURE.md) · [Narration script](./DEMO_SCRIPT.md)
+**[Watch the video](https://sreechakra180.github.io/project-videos/trace-cart-e-cell-iit-b-x-evergreen/)** (3:12, AI voice) · **[MP4 file](https://sreechakra180.github.io/project-videos/trace-cart-e-cell-iit-b-x-evergreen/video.mp4)** · [Architecture](./ARCHITECTURE.md) · [Narration script](./DEMO_SCRIPT.md)
 
 **Status:** Completed - live tested locally; benchmark figures are simulated
 
